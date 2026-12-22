@@ -16,7 +16,7 @@ import viabilidad as v
 SEMANAS_MEDIA = 6
 LIMITE = 3  # la subida del año anterior se recorta entre 1/3 y 3
 PRIMER_LUNES = 13  # semanas abiertas de historia para poder calcular las variables
-SEMILLA = 42
+SEMILLAS = range(42, 47)  # se promedian 5 entrenamientos que solo cambian en el azar (D-29)
 
 
 @dataclass
@@ -125,7 +125,7 @@ def variables(ventas, horizonte):
     return x, pd.Series(escala.to_numpy().ravel(), x.index)
 
 
-def crear_modelo(cuantil, **cambios):
+def crear_modelo(cuantil, semilla, **cambios):
     opciones = {
         "objective": "quantile",
         "alpha": cuantil,
@@ -136,7 +136,7 @@ def crear_modelo(cuantil, **cambios):
         "subsample": 0.8,
         "subsample_freq": 1,
         "colsample_bytree": 0.7,
-        "random_state": SEMILLA,
+        "random_state": semilla,
         "deterministic": True,
         "force_row_wise": True,
         "n_jobs": 1,
@@ -150,7 +150,8 @@ def prever(ventas, horizonte, lunes, cuantil=0.5, cada=4, columnas=None, **cambi
 
     El modelo se vuelve a entrenar cada `cada` semanas, solo con ventas ya conocidas ese día.
     Aprende la venta en proporción al nivel reciente del producto y pesa cada caso por ese nivel,
-    para que el error que minimiza sea el mismo que se mide, en unidades.
+    para que el error que minimiza sea el mismo que se mide, en unidades. El resultado es la media
+    de un entrenamiento por semilla.
     """
     x, escala = variables(ventas, horizonte)
     if columnas is not None:
@@ -159,18 +160,23 @@ def prever(ventas, horizonte, lunes, cuantil=0.5, cada=4, columnas=None, **cambi
     semana = x.index.get_level_values("semana")
     posible = real.notna() & escala.notna() & (semana >= ventas.unidades.index[PRIMER_LUNES])
 
-    def prever_bloque(bloque):
+    def prever_bloque(bloque, semilla):
         conocidas = posible & (semana <= bloque[0] - pd.Timedelta(weeks=horizonte))
         peso = escala[conocidas] * horizonte
-        modelo = crear_modelo(cuantil, **cambios)
+        modelo = crear_modelo(cuantil, semilla, **cambios)
         modelo.fit(x[conocidas], real[conocidas] / peso, sample_weight=peso)
         actual = semana.isin(bloque)
         prevision = modelo.predict(x[actual]) * escala[actual] * horizonte
         return prevision.clip(lower=0)
 
     bloques = [lunes[i : i + cada] for i in range(0, len(lunes), cada)]
-    partes = Parallel(n_jobs=4, prefer="threads")(delayed(prever_bloque)(b) for b in bloques)
-    return pd.concat(partes).unstack("producto")[ventas.unidades.columns]
+    partes = Parallel(n_jobs=4, prefer="threads")(
+        delayed(prever_bloque)(b, s) for s in SEMILLAS for b in bloques
+    )
+    n = len(bloques)
+    por_semilla = [pd.concat(partes[i : i + n]) for i in range(0, len(partes), n)]
+    media = sum(por_semilla) / len(por_semilla)
+    return media.unstack("producto")[ventas.unidades.columns]
 
 
 def wape(real, prevision):

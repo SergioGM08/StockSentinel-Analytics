@@ -1,0 +1,40 @@
+# Ejecuta los tests con la muestra cada vez que se sube un cambio, en cualquier rama.
+name: tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Usar la muestra como datos
+        run: mkdir -p data && cp tests/datos/muestra.parquet data/ventas_originales.parquet
+      - name: Limpieza, modelo en estrella y tests de dbt
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+      - name: dbt y Python coinciden
+        run: python src/comparar_dbt.py
+      - name: Las métricas coinciden con pandas
+        run: python src/comparar_metricas.py
+      - name: La muestra contiene todos los casos
+        run: python src/comprobar_muestra.py
+      - name: Tests de la previsión y la simulación
+        run: python -m pytest tests

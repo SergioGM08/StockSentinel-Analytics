@@ -1,0 +1,49 @@
+# Repite la limpieza con los datos completos cuando cambia algo que puede afectarla.
+name: datos completos
+
+on:
+  push:
+    paths:
+      - "dbt/**"
+      - "src/descargar.py"
+      - "src/viabilidad.py"
+      - "src/comparar_dbt.py"
+      - "src/comparar_metricas.py"
+      - "requirements.txt"
+      - "resultados/viabilidad.json"
+      - ".github/workflows/datos-completos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+
+jobs:
+  datos-completos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+      - name: Descargar los datos completos
+        run: python src/descargar.py
+      - name: Limpieza, modelo en estrella y tests de dbt
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+      - name: dbt y Python coinciden
+        run: python src/comparar_dbt.py
+      - name: Las métricas coinciden con pandas
+        run: python src/comparar_metricas.py
+      - name: Las cifras publicadas de la limpieza no cambian
+        run: |
+          python src/viabilidad.py
+          git diff --exit-code resultados/viabilidad.json

@@ -462,6 +462,66 @@ Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando
 - **Pedidos grandes excluidos (D-5):** el pedido no cubre los excepcionales de 500 unidades o más.
 - **Ventas, no demanda:** la demanda simulada es lo que la tienda vendió de verdad. Si entonces se agotó algo, no se ve.
 
+## 1.5 Tests automáticos
+
+### Qué se ejecuta
+
+Cada vez que se sube un cambio, en cualquier rama, GitHub Actions instala el proyecto en una máquina vacía y ejecuta estos pasos (`.github/workflows/tests.yml`). Si uno falla, el cambio queda marcado en rojo. Usan una muestra pequeña de los datos.
+
+| Paso | Qué detecta |
+| --- | --- |
+| `dbt build` | Errores en el SQL y los 39 tests de datos |
+| `comparar_dbt.py` y `comparar_metricas.py` | Que dbt deje de coincidir con el mismo cálculo en Python |
+| `comprobar_muestra.py` | Que la muestra pierda algún caso de limpieza, o que la previsión no pueda leer las tablas de dbt |
+| `pytest` | Errores en las variables, la previsión y la simulación del pedido |
+
+### La muestra
+
+El archivo completo no está en el repositorio, y descargarlo en cada cambio haría depender los tests de otra web. Se usa una muestra de 32.361 líneas (0,4 MB) con la historia completa de 37 códigos:
+
+- **12 elegidos por sus casos:** entre todos cubren los 13 motivos de exclusión, como la cesta de 60 piezas (D-12) o las banderas apuntadas en dos líneas (D-14).
+- **El resto, uno de cada 40 productos regulares**, por orden de código.
+
+Se guardan productos completos, no líneas al azar, porque una venta suelta sin su cancelación no permitiría probar las reglas.
+
+### Comprobación: ¿detecta errores?
+
+Se introdujeron seis errores a propósito, uno cada vez:
+
+| Error introducido | Qué lo detecta |
+| --- | --- |
+| Emparejar ventas que no tienen cancelación | Test de dbt |
+| No corregir el precio de los pedidos en dos líneas | Test de dbt |
+| Quitar solo a partir de la segunda copia exacta | Comparación con Python |
+| Subir de 500 a 600 el tope de un pedido grande | Comparación con Python |
+| Incluir la semana actual en la venta media previa | Comparación con pandas |
+| Emparejar también ventas de facturas ya canceladas enteras | Comparación con Python |
+
+El último no se detectaba con la primera versión de la muestra: en los datos completos solo cambia una línea, del producto 22109. Se añadieron ese producto y el 21955, que está en la misma factura.
+
+### Por qué la muestra no basta
+
+Con esos seis errores se ajustó la muestra, así que no sirven para saber cuánto se le escapa. Se probaron otros ocho, elegidos sin mirar la muestra. Uno no cambia ningún resultado con estos datos. De los otros siete:
+
+| Datos | Errores detectados |
+| --- | --- |
+| Muestra | 4 de 7 |
+| Datos completos | 7 de 7 |
+
+A la muestra se le escaparon:
+
+- no reconocer los códigos con dos letras o más, que cambia 1.210 líneas
+- bajar de 50 a 40 veces el límite de precio imposible (D-14)
+- subir de 6 a 7 los meses para conservar pedidos grandes (D-5)
+
+Por eso hay una segunda ejecución, `.github/workflows/datos-completos.yml`. Se lanza solo cuando cambia algo que puede afectar a la limpieza (dbt, los scripts que la comprueban o las versiones de las librerías). Descarga los datos completos, repite dbt y las comparaciones, y comprueba que las cifras de `resultados/viabilidad.json` no cambian.
+
+### Limitaciones
+
+- **La segunda ejecución depende de la web de UCI.** Si no responde, saldrá en rojo sin que el código esté mal. La de la muestra no se ve afectada.
+- **No se repiten la previsión ni el examen final.** El error del modelo y el stock publicados salen de ejecutar los scripts a mano; aquí solo se verifica que el código funciona.
+- **Un error que cometan igual dbt y Python no se detecta** al compararlos.
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -488,3 +548,5 @@ Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando
 | D-20 | Plazo de entrega: 1 semana, con una prueba aparte de 4 | Coincide con mayoristas británicos con existencias. Es un supuesto |
 | D-21 | Objetivo: que no falte nada en el 95 % de las semanas con ventas. Mantener stock cuesta un 25 % al año | Valores de la versión 1. Son supuestos |
 | D-22 | Pedir hasta el cuantil 0,95 de la venta de dos semanas; la regla simple usa un colchón del 180 % | Menor valor de cada método que llegó al objetivo antes de la prueba |
+| D-23 | Ejecutar los tests en GitHub con una muestra fija de 37 códigos, con su historia completa | Cubre todos los motivos de exclusión, no depende de otra web y ocupa 0,4 MB |
+| D-24 | Repetir la limpieza con los datos completos cuando cambia algo que puede afectarla | La muestra detectó 4 de 7 errores nuevos; los datos completos, los 7 |

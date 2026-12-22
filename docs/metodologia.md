@@ -16,8 +16,8 @@ Online Retail II (UCI): ventas de una tienda online británica del 1-12-2009 al 
 | Otras que no son venta (cantidad o precio no positivos) | −5.928 |
 | **Líneas de venta** | **1.003.214** |
 | Ventas anuladas por una cancelación | −5.114 |
-| Líneas de 500 unidades o más | −936 |
-| **Demanda** | **997.164** (9.677.205 unidades) |
+| Líneas excepcionales de 500 unidades o más | −635 |
+| **Demanda** | **997.465** (9.987.514 unidades) |
 
 ### Cancelaciones
 
@@ -35,13 +35,27 @@ $$m_i = \operatorname{mediana}\{\,y_{i,t} : y_{i,t} > 0,\ t < t_{\text{prueba}}\
 
 El resto de cancelaciones se considera devolución, y la venta sigue contando como demanda.
 
+### Pedidos grandes
+
+Hay 936 líneas de 500 unidades o más. El 27 % se repite un año después con ese producto, en un margen de cuatro semanas. Con otras separaciones, de 3 a 10 meses, sale entre el 23 % y el 26 %. No parece un pico anual, sino productos que reciben pedidos grandes a menudo:
+
+| Meses distintos con líneas de 500 o más, antes de la prueba | Productos | Volvieron a tenerlas en la prueba |
+| --- | --- | --- |
+| 1 | 262 | 5 % |
+| 2 | 48 | 21 % |
+| 3 | 19 | 32 % |
+| 4 o 5 | 16 | 25 % |
+| 6 o más | 16 | 81 % |
+
+Se conservan las líneas grandes de los 16 productos con 6 meses o más (301 líneas, 310.309 unidades). Las otras 635 líneas (818.770 unidades) se excluyen.
+
 ### Venta regular
 
 Sea $f_i$ la primera semana con venta del producto y $T$ la última anterior a la prueba. El producto es regular si
 
 $$\frac{\#\{t \in [f_i, T] : y_{i,t} > 0\}}{T - f_i + 1} \ge 0{,}75 \quad\text{y}\quad T - f_i + 1 \ge 53$$
 
-**Resultado: 981 productos**, que suman el 45,9 % del importe vendido en el periodo de prueba.
+**Resultado: 981 productos**, que suman el 46,3 % del importe vendido en el periodo de prueba.
 
 ### Periodo de prueba
 
@@ -64,7 +78,7 @@ Los datos no indican el motivo de una cancelación ni si un pedido grande volver
 | Una cancelación tardía de al menos una semana normal es una corrección | Una devolución corriente es pequeña frente a la venta habitual | Se subestima la demanda de productos con devoluciones grandes |
 | Las demás cancelaciones son devoluciones | El producto salió del almacén y luego volvió | Se cuenta como demanda algún error pequeño |
 | Dos líneas idénticas son una copia | Una misma compra se registró dos veces | Se pierde hasta un 0,3 % de las unidades |
-| Una línea de 500 o más es excepcional (en revisión) | No se puede prever con dos años de datos | Se subestiman los productos con pedidos grandes habituales |
+| Una línea de 500 o más es excepcional, salvo en productos que las tienen en 6 meses distintos o más | Quien recibe pedidos grandes a menudo los seguirá recibiendo; los demás no se pueden prever | Se subestima un producto que empieza a tener pedidos grandes, o se pide de más si dejan de llegar |
 
 ### Limitaciones
 
@@ -72,7 +86,7 @@ Los datos no indican el motivo de una cancelación ni si un pedido grande volver
 - **Emparejar sin cliente:** ventas y cancelaciones se unen por producto, cantidad, país y precio. Alguna pareja puede ser casual.
 - **Cancelaciones posteriores:** la limpieza usa información que se conoció después de la venta. Es válida para reconstruir la demanda histórica, pero no estaría disponible al decidir un pedido real.
 - **Copias exactas:** el 71 % son de 1 unidad, frente al 27 % en el resto. Algunas podrían ser ventas reales registradas una a una. Suman un 0,3 % de las unidades.
-- **Pedidos grandes (en revisión):** el 27 % de las líneas de 500 o más se repite un año después con ese producto, en un margen de cuatro semanas. Con otras separaciones, de 3 a 10 meses, sale entre el 23 % y el 26 %, así que no parece un pico anual. La repetición se concentra en productos con pedidos grandes habituales.
+- **Pedidos grandes:** el corte de 6 meses se eligió viendo también el periodo de prueba, así que no está validado con datos nuevos. Los demás productos con pedidos grandes pueden quedar subestimados.
 - **Códigos descartados:** el filtro deja fuera algunos productos reales `DCGS`, con muy pocas ventas. Se revisa en la 1.2.
 
 ## Registro de decisiones
@@ -83,7 +97,7 @@ Los datos no indican el motivo de una cancelación ni si un pedido grande volver
 | D-2 | Quitar copias exactas y conservar una línea | Mismos valores en todas las columnas. Decidido por Sergio |
 | D-3 | Usar solo códigos de cinco cifras con letras opcionales | Excluye portes, ajustes, vales y pruebas |
 | D-4 | Anular ventas canceladas en un día, por factura entera o por cantidad de al menos una semana normal | Las anulaciones grandes parecen correcciones, no devoluciones. Decidido por Sergio |
-| D-5 | Excluir líneas de 500 unidades o más | Pedidos excepcionales. En revisión por la repetición observada en algunos productos |
+| D-5 | Excluir líneas de 500 unidades o más, salvo en productos que las tienen en 6 meses distintos o más antes de la prueba | Separa pedidos excepcionales de demanda habitual. Decidido por Sergio |
 | D-6 | Venta regular: ventas en al menos el 75 % de las semanas desde la primera venta | Fijado antes de ver los datos. Decidido por Sergio |
 | D-7 | Exigir 53 semanas de historia antes de la prueba | El modelo usa la misma semana del año anterior. Propuesto por Claude |
 | D-8 | Prueba de 12 semanas, del 12-9-2011 al 4-12-2011 | Reparto 77/23 por fechas. Sergio pidió seguir el estándar; las fechas las fijó Claude |

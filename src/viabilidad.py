@@ -14,6 +14,7 @@ INICIO_PRUEBA = pd.Timestamp("2011-09-12")
 FIN_PRUEBA = pd.Timestamp("2011-12-05")  # no incluido
 PRIMERA_SEMANA = pd.Timestamp("2009-11-30")
 TOPE_UNIDADES = 500
+MESES_HABITUAL = 6
 UMBRAL_REGULAR = 0.75
 SEMANAS_HISTORIA = 53
 MINIMO_PRODUCTOS = 200
@@ -98,6 +99,13 @@ def ventas_anuladas(ventas, cancelaciones):
     return motivos
 
 
+def productos_con_grandes_habituales(ventas):
+    """D-5: productos con líneas grandes en varios meses distintos antes de la prueba."""
+    grandes = ventas[(ventas.Quantity >= TOPE_UNIDADES) & (ventas.InvoiceDate < INICIO_PRUEBA)]
+    meses = grandes.InvoiceDate.dt.to_period("M").groupby(grandes.codigo).nunique()
+    return meses.index[meses >= MESES_HABITUAL]
+
+
 def productos_regulares(ventas):
     """D-6 y D-7: medido solo con semanas anteriores a la prueba."""
     semanas = pd.date_range(PRIMERA_SEMANA, INICIO_PRUEBA, freq="7D", inclusive="left")
@@ -133,11 +141,16 @@ def analizar(datos):
     }
     limpias = ventas.drop(index=motivos.index)
     grandes = limpias.Quantity >= TOPE_UNIDADES
-    res["lineas_grandes"] = {
-        "lineas": int(grandes.sum()),
-        "unidades": int(limpias[grandes].Quantity.sum()),
-    }
-    limpias = limpias[~grandes]
+    habituales = productos_con_grandes_habituales(limpias)
+    conservar = grandes & limpias.codigo.isin(habituales)
+    excluir = grandes & ~conservar
+    res["productos_con_grandes_habituales"] = len(habituales)
+    for nombre, filtro in {"conservadas": conservar, "excluidas": excluir}.items():
+        res[f"lineas_grandes_{nombre}"] = {
+            "lineas": int(filtro.sum()),
+            "unidades": int(limpias[filtro].Quantity.sum()),
+        }
+    limpias = limpias[~excluir]
     res["demanda"] = {"lineas": len(limpias), "unidades": int(limpias.Quantity.sum())}
 
     regulares = productos_regulares(limpias)

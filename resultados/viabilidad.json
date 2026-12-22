@@ -20,15 +20,20 @@
       "unidades": 130521
     }
   },
-  "lineas_grandes": {
-    "lineas": 936,
-    "unidades": 1129079
+  "productos_con_grandes_habituales": 16,
+  "lineas_grandes_conservadas": {
+    "lineas": 301,
+    "unidades": 310309
+  },
+  "lineas_grandes_excluidas": {
+    "lineas": 635,
+    "unidades": 818770
   },
   "demanda": {
-    "lineas": 997164,
-    "unidades": 9677205
+    "lineas": 997465,
+    "unidades": 9987514
   },
   "productos_regulares": 981,
-  "porcentaje_importe_prueba": 45.9,
+  "porcentaje_importe_prueba": 46.3,
   "viable": true
 }

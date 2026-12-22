@@ -20,7 +20,11 @@ El 24 de julio de 2011 se vendieron 432 «Place Setting White Heart» y se cance
 
 ### Ejemplo: pedido excepcional
 
-El 27 de septiembre de 2010 alguien compró 4.992 tazas «Multicolour Spring Flower». Una semana normal son 13, y el año siguiente no se repitió. Se quita.
+El 27 de septiembre de 2010 alguien compró 4.992 tazas «Multicolour Spring Flower». Una semana normal son 13, y ese producto solo tuvo tres pedidos de 500 o más en dos años. Se quita.
+
+### Ejemplo: pedidos grandes habituales
+
+«Brocade Ring Purse» recibió pedidos de 500 o más en 18 meses distintos antes de la prueba. Al principio los quitábamos todos, pero Sergio vio que se repetían demasiado para ignorarlos. Se conservan en los 16 productos que los reciben a menudo.
 
 ### Ejemplo: compras grandes habituales
 

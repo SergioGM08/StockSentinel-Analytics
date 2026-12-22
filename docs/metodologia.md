@@ -353,9 +353,9 @@ Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por 
 | Media de 6 × 0,8 | 63,6 % | −20,5 % |
 | Media de 6 × subida de la tienda hace un año | 70,7 % | +6,3 % |
 | Media de 6 × raíz de la subida del producto hace un año | 69,9 % | −0,1 % |
-| **LightGBM** | **60,1 %** | −24,7 % |
+| **LightGBM** | **60,2 %** | −24,6 % |
 | LightGBM sin variables del año anterior | 60,3 % | −26,7 % |
-| LightGBM con el doble de árboles y de hojas | 60,2 % | −22,5 % |
+| LightGBM con el doble de árboles y de hojas | 60,2 % | −22,6 % |
 
 - **Parte de la mejora no viene del modelo.** Multiplicar la media por 0,8 ya baja el error, porque las ventas tienen picos y el error absoluto se minimiza en la mediana, que está por debajo de la media. El modelo mejora también esa regla.
 - **El año anterior aporta muy poco** en estas semanas (0,2 puntos). Se mantiene porque aquí no hay otoño, que es cuando más podría ayudar.
@@ -363,14 +363,14 @@ Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por 
 
 ### Cuánto margen de mejora queda
 
-En esas mismas 26 semanas, la mejor cifra fija por producto, elegida conociendo ya las ventas, falla un 57,6 %. El modelo, sin conocerlas, falla un 60,1 %. No es un límite teórico, pero indica que gran parte del error son saltos de una semana a otra.
+En esas mismas 26 semanas, la mejor cifra fija por producto, elegida conociendo ya las ventas, falla un 57,6 %. El modelo, sin conocerlas, falla un 60,2 %. No es un límite teórico, pero indica que gran parte del error son saltos de una semana a otra.
 
-También se probó, sin mejora, la media de tres modelos (60,1 %) y mezclar el modelo con la regla del año anterior (63,3 % a partes iguales). El error depende mucho del volumen:
+También se probó en la 1.4, sin mejora, la media de tres modelos y mezclar el modelo con la regla del año anterior (63,3 % a partes iguales). El error depende mucho del volumen:
 
 | Productos, por ventas | Mediana de unidades por semana | Error |
 | --- | --- | --- |
-| Tercio que menos vende | 7 | 82,4 % |
-| Tercio central | 26 | 72,2 % |
+| Tercio que menos vende | 7 | 82,1 % |
+| Tercio central | 26 | 72,5 % |
 | Tercio que más vende | 84 | 56,4 % |
 
 Una mejora grande necesitaría información que estos datos no traen: promociones, visitas a la web, pedidos ya comprometidos o más años de historia. Si se prueban cambios, deben elegirse con estas 26 semanas; la prueba ya se ha abierto y no sirve para elegir.
@@ -381,12 +381,12 @@ Una mejora grande necesitaría información que estos datos no traen: promocione
 
 | Plazo | Media de 6 semanas | Modelo | Semanas en que gana el modelo |
 | --- | --- | --- | --- |
-| **1 semana** (11.772 casos) | 57,9 % | **53,2 %** | 12 de 12 |
-| 2 semanas (10.791 casos) | 49,2 % | 44,3 % | 11 de 11 |
+| **1 semana** (11.772 casos) | 57,9 % | **53,1 %** | 12 de 12 |
+| 2 semanas (10.791 casos) | 49,2 % | 44,4 % | 11 de 11 |
 
 El modelo falla un 8 % menos que la regla simple a una semana. El 72,6 % de la 1.3 se midió en otras semanas; la comparación válida es la de esta tabla, con las mismas semanas para ambos.
 
-El modelo prevé en total un 25,7 % menos de lo vendido, por apuntar a la mediana, y la media, un 9,4 % menos. **Por eso la previsión central no sirve para pedir**, y el pedido usa el cuantil 0,95. La demanda de una semana quedó por debajo de ese cuantil en el 93,4 % de los casos, algo menos del 95 % buscado.
+El modelo prevé en total un 25,4 % menos de lo vendido, por apuntar a la mediana, y la media, un 9,4 % menos. **Por eso la previsión central no sirve para pedir**, y el pedido usa el cuantil 0,95. La demanda de una semana quedó por debajo de ese cuantil en el 93,4 % de los casos, algo menos del 95 % buscado.
 
 ### Supuestos del pedido
 
@@ -419,23 +419,23 @@ En ambas se toma el menor valor que llegó al 95 % de servicio en las 26 semanas
 
 | | Regla simple | Modelo |
 | --- | --- | --- |
-| Stock medio, a precio de coste | 255.728 £ | **200.864 £ (−21 %)** |
-| Semanas con ventas en las que no faltó nada | 93,7 % | **94,8 %** |
-| Unidades servidas | **95,4 %** | 94,3 % |
-| Coste de mantener stock y margen perdido, 12 semanas | **63.107 £** | 64.170 £ |
+| Stock medio, a precio de coste | 255.728 £ | **202.744 £ (−21 %)** |
+| Semanas con ventas en las que no faltó nada | 93,7 % | **94,9 %** |
+| Unidades servidas | **95,4 %** | 94,4 % |
+| Coste de mantener stock y margen perdido, 12 semanas | **63.107 £** | 63.462 £ |
 
-**El modelo libera unas 55.000 £ de stock, pero no abarata el conjunto.** Falla en menos ocasiones, y cuando falla deja sin servir más unidades, sobre todo en productos de mucha venta. El margen que pierde ahí compensa lo que ahorra en almacén.
+**El modelo libera unas 53.000 £ de stock, pero no abarata el conjunto.** Falla en menos ocasiones, y cuando falla deja sin servir más unidades, sobre todo en productos de mucha venta. El margen que pierde ahí compensa lo que ahorra en almacén.
 
 La diferencia depende de qué se iguale:
 
 | Condición común | Stock regla | Stock modelo | Diferencia |
 | --- | --- | --- | --- |
-| 95 % de semanas sin faltas | 303.087 £ | 204.301 £ | −33 % |
-| 95 % de unidades servidas | 242.451 £ | 218.427 £ | −10 % |
+| 95 % de semanas sin faltas | 303.087 £ | 204.365 £ | −33 % |
+| 95 % de unidades servidas | 242.451 £ | 218.876 £ | −10 % |
 
 Estas dos filas interpolan entre parámetros con las ventas de la prueba ya conocidas. Sirven para comparar, no son un resultado que se hubiera podido obtener entonces.
 
-Ejemplo, «Lunch Bag Woodland», 19-9-2011: el modelo fija un nivel de 702 bolsas. Hay 647, así que pide 55. La regla simple fija 1.310, tiene 1.130 y pide 180. En las 12 semanas no faltó ninguna bolsa con ninguna de las dos.
+Ejemplo, «Lunch Bag Woodland», 19-9-2011: el modelo fija un nivel de 761 bolsas. Hay 658, así que pide 103. La regla simple fija 1.310, tiene 1.130 y pide 180. En las 12 semanas no faltó ninguna bolsa con ninguna de las dos.
 
 ### Si el pedido tarda 4 semanas
 
@@ -444,7 +444,7 @@ Mismo proceso, con los parámetros elegidos otra vez antes de la prueba (`src/se
 | Política | Stock medio | Semanas sin faltas | Unidades servidas | Coste, 12 semanas |
 | --- | --- | --- | --- | --- |
 | Regla simple (colchón del 130 %) | 446.231 £ | 91,7 % | 94,0 % | 84.794 £ |
-| Modelo ($q = 0{,}925$) | 410.568 £ | 95,7 % | 95,0 % | 65.571 £ |
+| Modelo ($q = 0{,}925$) | 408.653 £ | 95,8 % | 94,9 % | 66.230 £ |
 
 Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando menos (−8 %) y además falla menos.
 
@@ -456,7 +456,7 @@ Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando
 ### Limitaciones
 
 - **Un solo otoño:** el modelo no pudo ensayar esa época antes de la prueba, y 12 semanas de campaña no representan un año.
-- **Picos:** ningún método anticipa un salto aislado. El 24-10-2011 se vendieron 5.328 «World War 2 Gliders» cuando el modelo preveía 651 esa semana; faltaron 3.025.
+- **Picos:** ningún método anticipa un salto aislado. El 24-10-2011 se vendieron 5.328 «World War 2 Gliders» cuando el modelo preveía 699 esa semana; faltaron 3.048.
 - **Arranque:** la simulación empieza con el stock objetivo de cada política, así que la primera semana no pide nada.
 - **Limpieza con datos posteriores:** las ventas anuladas se quitan aunque la cancelación llegara después (1.1). En la práctica, el lunes todavía no se sabría.
 - **Pedidos grandes excluidos (D-5):** el pedido no cubre los excepcionales de 500 unidades o más.
@@ -576,6 +576,34 @@ Los 65 pasos son 24 modelos, 1 archivo de cifras y 40 tests. `dbt build` termina
 - **Es SQL sobre Spark, no PySpark.** La previsión y el pedido siguen en Python, fuera de Databricks.
 - **Depende de una cuenta gratuita,** que Databricks puede borrar si pasa mucho tiempo sin uso.
 
+## 1.7 Primera publicación
+
+### Instalar y ejecutar desde cero
+
+Se siguieron las instrucciones del README en una carpeta vacía de Linux y en un Windows vacío de GitHub, con la descarga incluida. Todos los pasos terminan bien en los dos.
+
+### Las mismas cifras en cada ejecución
+
+La prueba sacó un fallo: las cifras del modelo cambiaban un poco cada vez que se repetía dbt.
+
+| Ejecución, antes de corregirlo | Stock medio del modelo | Coste, 12 semanas |
+| --- | --- | --- |
+| Publicada en la 1.4 | 200.864 £ | 64.170 £ |
+| Linux, desde cero | 202.987 £ | 63.663 £ |
+| Windows, desde cero | 200.958 £ | 63.871 £ |
+
+- **Causa:** DuckDB suma en paralelo, y con decimales el orden de la suma cambia la última cifra. El importe semanal variaba menos de 0,000000000003 £. A LightGBM le basta para elegir otros cortes en sus árboles, y a partir de ahí las previsiones se separan.
+- **Corrección:** el importe se redondea a 6 decimales antes de entrenar (D-28).
+- **Resultado:** dos construcciones seguidas en Linux, un segundo Linux y un Windows de GitHub dan las mismas cifras.
+- **Qué cambia en lo publicado:** el stock medio pasa de 200.864 £ a 202.744 £ (sigue siendo un 21 % menos) y el coste, de 64.170 £ a 63.462 £. Las conclusiones son las mismas. El modelo y los parámetros del pedido no se han tocado, y al repetir la validación siguen saliendo elegidos los mismos.
+
+Esto indica cuánta precisión tienen las cifras. En esas ejecuciones, el stock y el coste totales variaron alrededor de un 1 %, así que una diferencia de ese tamaño no significa nada. En un producto suelto varía más: el pedido de «Lunch Bag Woodland» del 19-9-2011 pasa de 55 a 103 bolsas.
+
+### Limitaciones
+
+- **Otras versiones u otros procesadores** pueden dar cifras algo distintas. Las comprobadas son las de `requirements.txt` con Python 3.13.
+- **GitHub no repite la previsión en cada cambio** (véase la [1.5](#15-tests-automáticos)); esta comprobación se hizo una vez.
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -607,3 +635,4 @@ Los 65 pasos son 24 modelos, 1 archivo de cifras y 40 tests. `dbt build` termina
 | D-25 | Mantener DuckDB como base y usar Databricks como segundo motor, lanzado a mano | Nada depende de la cuota ni de que la cuenta siga activa |
 | D-26 | Comparar los dos motores con 29 cifras de control dentro del propio `dbt build` | Detecta cambios en filas, textos e importes sin descargar las tablas |
 | D-27 | Ejecutar dbt dentro de Databricks, leyendo este repositorio público | No hace falta crear ni guardar ninguna clave |
+| D-28 | Redondear el importe semanal a 6 decimales antes de entrenar | Sin redondear, las cifras del modelo cambiaban en cada ejecución por el orden de las sumas |

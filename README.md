@@ -17,9 +17,13 @@
 
 **Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.** Limpieza y métricas en SQL con dbt, previsión y simulación del pedido en Python, y tests automáticos en GitHub.
 
+La idea: no pedir «lo que se espera vender», sino **lo que hace falta para que no falte nada en el 95 % de las semanas**. Antes hay que saber qué fue una venta de verdad: de 1.067.371 líneas, unas 70.000 quedan fuera, sobre todo copias, cancelaciones y códigos que no son productos, y cada una tiene su motivo.
+
 > **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-**Estado:** seis de siete minifases de la primera entrega terminadas. Siguiente: la primera publicación ([hoja de ruta](#hoja-de-ruta)).
+**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Siguiente: la segunda, una web con el pedido de la semana y un asistente ([hoja de ruta](#hoja-de-ruta)).
+
+---
 
 ### Resultados clave
 
@@ -27,15 +31,17 @@ Datos reales de Online Retail II: 1.067.371 líneas de venta y 981 productos con
 
 | | Resultado |
 |---|---|
-| **Datos explicados** | El 100 % de las líneas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión |
-| **Error de la previsión** | **53 %** (WAPE por producto y semana), frente al 58 % de la media de 6 semanas |
 | **Stock necesario** | **21 % menos** que la regla simple |
-| **Semanas sin faltas** | 94,8 %, frente al 93,7 % de la regla simple |
-| **Coste total** (almacenaje y margen perdido) | Casi igual: 64.170 £ frente a 63.107 £ |
+| **Semanas sin faltas** | 94,9 %, frente al 93,7 % de la regla simple |
+| **Coste total** (almacenaje y margen perdido) | Casi igual: 63.462 £ frente a 63.107 £ |
+| **Error de la previsión** | **53 %** (WAPE por producto y semana), frente al 58 % de la media de 6 semanas |
+| **Datos explicados** | El 100 % de las líneas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión |
+
+La **regla simple** es la referencia con la que se compara: la media de las 6 últimas semanas más el mismo colchón para todos los productos.
 
 #### Qué significa para el negocio
 
-1. **Menos dinero parado, pero no un coste menor.** El stock medio baja de 256.000 £ a 201.000 £. Cuando el modelo falla, deja sin servir más unidades, y ese margen perdido compensa lo que ahorra en almacén.
+1. **Menos dinero parado, pero no un coste menor.** El stock medio baja de 256.000 £ a 203.000 £. Cuando el modelo falla, deja sin servir más unidades, y ese margen perdido compensa lo que ahorra en almacén.
 2. **Un 53 % de error por producto es alto, y buena parte es ruido.** En las semanas usadas para elegir el modelo, la mejor cifra fija por producto, escogida conociendo ya las ventas, fallaba un 58 %; el modelo, sin conocerlas, un 60 %.
 3. **Por eso no se pide lo previsto.** Se pide lo necesario para cubrir casi todas las semanas, con más colchón para los productos irregulares.
 
@@ -50,9 +56,18 @@ El stock de cada curva se calcula con las ventas de la prueba ya conocidas. Solo
 | | Hasta cuánto llenar | Hay | Se pide |
 |---|---|---|---|
 | Regla simple | 1.310 | 1.130 | 180 |
-| **Modelo** | **702** | **647** | **55** |
+| **Modelo** | **761** | **658** | **103** |
 
 En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
+
+#### Cómo se ha medido (sin hacer trampa)
+
+- **Prueba cerrada:** el modelo y los ajustes del pedido se guardaron en el commit `7e5347e` antes de abrir las 12 semanas.
+- **Sin mirar al futuro:** un test cambia las ventas posteriores y comprueba que la previsión no se mueve.
+- **Doble cálculo:** la limpieza y las métricas se hacen en SQL y en Python, y deben coincidir.
+- **Repetible:** instalado desde cero en Windows y en Linux, da las mismas cifras ([detalle](docs/metodologia.md#17-primera-publicación)).
+
+---
 
 ### Qué añade a StockSentinel
 
@@ -82,13 +97,19 @@ flowchart LR
 3. **Previsión** (`src/prevision.py`): un único modelo aprende de los 981 productos a la vez.
 4. **Pedido** (`src/pedido.py`): cada lunes se pide hasta el nivel que las ventas de dos semanas solo superarían 5 de cada 100 veces.
 
+### La previsión y el pedido
+
+| Pieza | La idea | La matemática, en sencillo |
+|---|---|---|
+| **Regla simple** | «Venderemos la media de las últimas semanas, más un margen» | *Nivel = media de 6 semanas × 2 semanas × 2,8*. El colchón del 180 % es el menor que llegó al objetivo antes de la prueba |
+| **Previsión (LightGBM)** | Muchos árboles de decisión pequeños; cada uno corrige el error de los anteriores | Aprende la venta en proporción al nivel reciente de cada producto, con ventas pasadas, precio y época del año |
+| **Pedido del modelo** | Más colchón para lo imprevisible y menos para lo estable | *Nivel = cuantil 0,95 de la venta de 2 semanas*. *Pedido = nivel − stock − lo que está en camino* |
+
+**Cómo se mide el error.** *WAPE = Σ |previsión − real| / Σ real*: cuántas unidades se fallan por cada 100 vendidas.
+
 ![Error de la previsión por semana](docs/img/prevision_error.png)
 
-#### Cómo se ha medido
-
-- **Prueba cerrada:** el modelo y los ajustes del pedido se guardaron en el commit `7e5347e` antes de abrir las 12 semanas.
-- **Sin mirar al futuro:** un test cambia las ventas posteriores y comprueba que la previsión no se mueve.
-- **Doble cálculo:** la limpieza y las métricas se hacen en SQL y en Python, y deben coincidir.
+---
 
 ### Tests automáticos
 
@@ -118,17 +139,25 @@ Es una demostración que se lanza a mano: para este volumen de datos, DuckDB es 
 
 La fuente de cada uno, y qué pasa si es falso, está en la [metodología](docs/metodologia.md#supuestos-del-pedido).
 
+---
+
 ### Puesta en marcha (Windows)
 
+Hacen falta [Python 3.13](https://www.python.org/downloads/) y [git](https://git-scm.com/downloads).
+
 ```powershell
+git clone https://github.com/SergioGM08/StockSentinel-Analytics.git
+cd StockSentinel-Analytics
 py -3.13 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
+En Linux o macOS cambian dos líneas: `python3.13 -m venv .venv` y `source .venv/bin/activate`.
+
 ### Ejecución
 
-Desde la raíz del proyecto, en este orden:
+Desde la raíz del proyecto, en este orden. Todo junto tarda entre 5 y 10 minutos.
 
 ```powershell
 python src/descargar.py           # descarga los datos y elimina el identificador de cliente
@@ -171,7 +200,7 @@ data/               # datos completos y base de datos (no se versiona)
 | 1.4 Previsión y pedido | ✅ [Cierre](docs/cierres/04-1.4-prevision-y-pedido.md) |
 | 1.5 Tests automáticos | ✅ [Cierre](docs/cierres/05-1.5-tests-automaticos.md) |
 | 1.6 dbt en Databricks | ✅ [Cierre](docs/cierres/06-1.6-dbt-en-databricks.md) |
-| 1.7 Primera publicación | Siguiente |
+| 1.7 Primera publicación | ✅ [Cierre](docs/cierres/07-1.7-primera-publicacion.md) |
 | Segunda entrega: web con el pedido, asistente y aviso semanal | Pendiente |
 
 ### Documentación
@@ -211,11 +240,15 @@ La licencia cubre el código y la documentación de este proyecto. Los datos de 
 
 **What to order each week, how much and why, based on the real sales of an online shop.** Cleaning and metrics in SQL with dbt, forecasting and order simulation in Python, and automated tests on GitHub.
 
+The idea: do not order "what we expect to sell", but **what it takes for nothing to run out in 95% of the weeks**. First you need to know what was a real sale: of 1,067,371 lines, about 70,000 are left out, mostly copies, cancellations and codes that are not products, and each one has its reason.
+
 > **An extension of [StockSentinel](https://github.com/SergioGM08/StockSentinel).** That project solved the forecast and the ordering policy, with a Power BI report. This one takes the same idea to a different dataset and adds the engineering side: SQL, dbt, data tests and automated runs.
 
 > Code, comments and detailed documentation are in Spanish.
 
-**Status:** six of the seven stages of the first release are done. Next: the first release ([roadmap](#roadmap)).
+**Status:** first release finished (data, forecast, order, tests and Databricks). Next: the second one, a web app with the weekly order and an assistant ([roadmap](#roadmap)).
+
+---
 
 ### Key results
 
@@ -223,15 +256,17 @@ Real data from Online Retail II: 1,067,371 sales lines and 981 products with reg
 
 | | Result |
 |---|---|
-| **Data accounted for** | 100% of lines: 997,453 are demand and every other line has a reason for exclusion |
-| **Forecast error** | **53%** (WAPE per product and week), against 58% for the 6-week average |
 | **Stock needed** | **21% less** than the simple rule |
-| **Weeks without stockouts** | 94.8%, against 93.7% for the simple rule |
-| **Total cost** (holding and lost margin) | Almost the same: £64,170 against £63,107 |
+| **Weeks without stockouts** | 94.9%, against 93.7% for the simple rule |
+| **Total cost** (holding and lost margin) | Almost the same: £63,462 against £63,107 |
+| **Forecast error** | **53%** (WAPE per product and week), against 58% for the 6-week average |
+| **Data accounted for** | 100% of lines: 997,453 are demand and every other line has a reason for exclusion |
+
+The **simple rule** is the benchmark: the average of the last 6 weeks plus the same buffer for every product.
 
 #### What it means for the business
 
-1. **Less cash tied up, but not a lower cost.** Average stock falls from £256,000 to £201,000. When the model falls short, it leaves more units unserved, and that lost margin offsets the saving in holding costs.
+1. **Less cash tied up, but not a lower cost.** Average stock falls from £256,000 to £203,000. When the model falls short, it leaves more units unserved, and that lost margin offsets the saving in holding costs.
 2. **A 53% error per product is high, and much of it is noise.** In the weeks used to choose the model, the best fixed figure per product, picked with sales already known, was off by 58%; the model, without knowing them, by 60%.
 3. **That is why the order is not the forecast.** It is what is needed to cover almost every week, with a larger buffer for irregular products.
 
@@ -246,9 +281,18 @@ The stock along each curve uses test sales that are already known. Only the larg
 | | Fill up to | In stock | Order |
 |---|---|---|---|
 | Simple rule | 1,310 | 1,130 | 180 |
-| **Model** | **702** | **647** | **55** |
+| **Model** | **761** | **658** | **103** |
 
 Neither method ran out of bags during the 12 weeks.
+
+#### How it was measured (no cheating)
+
+- **Sealed test:** the model and the order settings were saved in commit `7e5347e` before opening the 12 weeks.
+- **No look-ahead:** a test changes later sales and checks that the forecast does not move.
+- **Calculated twice:** cleaning and metrics are done in SQL and in Python, and must match.
+- **Repeatable:** installed from scratch on Windows and Linux, it gives the same figures ([details, in Spanish](docs/metodologia.md#17-primera-publicación)).
+
+---
 
 ### What it adds to StockSentinel
 
@@ -278,13 +322,19 @@ flowchart LR
 3. **Forecast** (`src/prevision.py`): a single model learns from all 981 products at once.
 4. **Order** (`src/pedido.py`): every Monday, stock is filled up to the level that two weeks of sales would exceed only 5 times in 100.
 
+### The forecast and the order
+
+| Piece | The idea | The maths, in plain terms |
+|---|---|---|
+| **Simple rule** | "We will sell the average of the last few weeks, plus a margin" | *Level = 6-week average × 2 weeks × 2.8*. The 180% buffer is the smallest one that reached the target before the test |
+| **Forecast (LightGBM)** | Many small decision trees; each one corrects the error of the previous ones | It learns sales in proportion to each product's recent level, from past sales, price and time of year |
+| **Model order** | More buffer for the unpredictable, less for the stable | *Level = 0.95 quantile of 2-week sales*. *Order = level − stock − what is on its way* |
+
+**How error is measured.** *WAPE = Σ |forecast − actual| / Σ actual*: how many units are missed per 100 sold.
+
 ![Forecast error by week](docs/img/prevision_error_en.png)
 
-#### How it was measured
-
-- **Sealed test:** the model and the order settings were saved in commit `7e5347e` before opening the 12 weeks.
-- **No look-ahead:** a test changes later sales and checks that the forecast does not move.
-- **Calculated twice:** cleaning and metrics are done in SQL and in Python, and must match.
+---
 
 ### Automated tests
 
@@ -314,9 +364,11 @@ It is a demonstration launched by hand: for this amount of data, DuckDB is enoug
 
 The source of each one, and what happens if it is wrong, is in the [methodology](docs/metodologia.md#supuestos-del-pedido) (in Spanish).
 
+---
+
 ### Running it
 
-Requires Python 3.13. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order.
+Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes 5 to 10 minutes.
 
 ### Roadmap
 
@@ -328,7 +380,7 @@ Requires Python 3.13. Set up the environment as shown in [Puesta en marcha](#pue
 | 1.4 Forecast and order | ✅ |
 | 1.5 Automated tests | ✅ |
 | 1.6 dbt on Databricks | ✅ |
-| 1.7 First release | Next |
+| 1.7 First release | ✅ |
 | Second release: web app with the order, assistant and weekly alert | Pending |
 
 ### Limitations

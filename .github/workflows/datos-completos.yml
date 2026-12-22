@@ -9,6 +9,7 @@ on:
       - "src/viabilidad.py"
       - "src/comparar_dbt.py"
       - "src/comparar_metricas.py"
+      - "src/preparar_databricks.py"
       - "requirements.txt"
       - "resultados/viabilidad.json"
       - ".github/workflows/datos-completos.yml"
@@ -47,3 +48,7 @@ jobs:
         run: |
           python src/viabilidad.py
           git diff --exit-code resultados/viabilidad.json
+      - name: Las cifras de control para Databricks están al día
+        run: |
+          python src/preparar_databricks.py
+          git diff --exit-code dbt/seeds/huella_duckdb.csv

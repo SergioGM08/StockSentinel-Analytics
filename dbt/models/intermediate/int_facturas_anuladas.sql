@@ -14,10 +14,10 @@ facturas as (
         factura,
         es_venta,
         min(fecha_hora) as fecha_hora,
-        pais || '#' || string_agg(
-            codigo_producto || ';' || cantidad || ';' || precio, '|'
-            order by codigo_producto, cantidad, precio
-        ) as contenido
+        pais || '#' || {{ unir_textos(
+            "codigo_producto || ';' || cantidad || ';' || precio", '|',
+            'codigo_producto, cantidad, precio'
+        ) }} as contenido
     from lineas
     group by factura, es_venta, pais
     having not es_venta or count(*) >= 2

@@ -26,7 +26,8 @@ select
         when es_solape then 'repetida entre hojas'
         when numero_copia > 1 then 'copia exacta'
         when codigo_producto like 'DCGS%' then 'código DCGS'
-        when not regexp_full_match(codigo_producto, '\d{5}[A-Z]*') then 'código que no es producto'
+        when regexp_extract(codigo_producto, '^[0-9]{5}[A-Z]*$', 0) <> codigo_producto
+            then 'código que no es producto'
         when factura like 'C%' then 'cancelación'
         when codigo_producto = '22502' and descripcion like '%60 PIECES%'
             then 'otro producto con el mismo código'

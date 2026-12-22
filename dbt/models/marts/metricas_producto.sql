@@ -13,12 +13,12 @@ resumen as (
         codigo_producto,
         sum(unidades) as unidades,
         sum(importe) as importe,
-        sum(importe) / sum(unidades) as precio_medio,
+        sum(importe) / nullif(sum(unidades), 0) as precio_medio,
         avg(cast(unidades > 0 as integer)) as proporcion_semanas_con_venta,
         case when count(*) >= {{ var('semanas_media') }}
             then avg(unidades) filter (where semanas_atras <= {{ var('semanas_media') }})
         end as venta_media,
-        stddev_samp(unidades) / avg(unidades) as variabilidad
+        stddev_samp(unidades) / nullif(avg(unidades), 0) as variabilidad
     from anio
     group by codigo_producto
     having sum(unidades) > 0
@@ -38,7 +38,7 @@ acumulado as (
 )
 
 select
-    a.* exclude (acumulado_anterior),
+    a.* {{ menos(['acumulado_anterior']) }},
     case
         when acumulado_anterior < {{ var('corte_a') }} then 'A'
         when acumulado_anterior < {{ var('corte_b') }} then 'B'

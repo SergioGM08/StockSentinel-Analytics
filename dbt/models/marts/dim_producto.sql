@@ -4,9 +4,11 @@ with previas as (
     select
         codigo_producto,
         count(distinct date_trunc('week', fecha)) as semanas_con_venta,
-        date_diff(
-            'week', min(date_trunc('week', fecha)), date '{{ var("inicio_prueba") }}'
-        ) as semanas_historia
+        {{ dbt.datediff(
+            "min(cast(date_trunc('week', fecha) as date))",
+            "date '" ~ var('inicio_prueba') ~ "'",
+            'week'
+        ) }} as semanas_historia
     from {{ ref('fct_ventas') }}
     where fecha < '{{ var("inicio_prueba") }}'
     group by codigo_producto

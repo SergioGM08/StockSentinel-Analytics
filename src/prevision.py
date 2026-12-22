@@ -44,6 +44,9 @@ def cargar(hasta):
             "select codigo_producto, nombre from dim_producto where es_regular"
         ).df().set_index("codigo_producto").nombre
     filas["semana"] = pd.to_datetime(filas.semana)
+    # DuckDB suma en paralelo y el último decimal del importe cambia en cada ejecución. Sin
+    # redondear, esa diferencia mínima basta para que LightGBM elija otros cortes (D-28).
+    filas["importe"] = filas.importe.round(6)
     semanas = pd.date_range(filas.semana.min(), filas.semana.max(), freq="7D")
     tablas = {
         c: filas.pivot(index="semana", columns="codigo_producto", values=c)

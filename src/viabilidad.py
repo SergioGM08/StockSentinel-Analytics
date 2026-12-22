@@ -34,6 +34,11 @@ def solo_productos(datos):
     return datos.assign(codigo=codigo)[es_producto].copy()
 
 
+def es_otro_producto(datos):
+    """D-12: la cesta de 60 piezas (649,50) comparte código con la pequeña (5,95)."""
+    return (datos.codigo == "22502") & datos.Description.str.contains("60 PIECES", na=False)
+
+
 def semana(fechas):
     return fechas.dt.to_period("W-SUN").dt.start_time
 
@@ -127,11 +132,13 @@ def analizar(datos):
     productos["semana"] = semana(productos.InvoiceDate)
 
     es_cancelacion = productos.Invoice.str.startswith("C")
-    es_venta = ~es_cancelacion & (productos.Quantity > 0) & (productos.Price > 0)
+    otro_producto = ~es_cancelacion & es_otro_producto(productos)
+    es_venta = ~es_cancelacion & ~otro_producto & (productos.Quantity > 0) & (productos.Price > 0)
     cancelaciones = productos[es_cancelacion & (productos.Quantity < 0)]
     ventas = productos[es_venta]
     res["lineas_cancelacion"] = int(es_cancelacion.sum())
-    res["otras_no_venta"] = int((~es_cancelacion & ~es_venta).sum())
+    res["otro_producto_mismo_codigo"] = int(otro_producto.sum())
+    res["otras_no_venta"] = int((~es_cancelacion & ~otro_producto & ~es_venta).sum())
     res["lineas_venta"] = len(ventas)
 
     motivos = pd.Series(ventas_anuladas(ventas, cancelaciones), dtype=object)

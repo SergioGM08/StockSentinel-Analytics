@@ -8,7 +8,7 @@ Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una
 
 981 productos tienen venta regular y sirven para prever la demanda. El mínimo fijado para seguir era 200.
 
-Las 1.067.371 líneas del original están explicadas: 997.465 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
+Las 1.067.371 líneas del original están explicadas: 997.463 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
 
 ## Cómo repetirlo
 

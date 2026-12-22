@@ -66,6 +66,7 @@ models:
                   - código DCGS
                   - código que no es producto
                   - cancelación
+                  - otro producto con el mismo código
                   - cantidad o precio no positivos
                   - factura cancelada entera
                   - cancelada en un día

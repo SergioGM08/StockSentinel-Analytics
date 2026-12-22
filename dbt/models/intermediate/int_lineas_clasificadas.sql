@@ -1,4 +1,4 @@
--- Primer motivo por el que una línea no es una venta de producto (D-1, D-2, D-3 y D-11).
+-- Primer motivo por el que una línea no es una venta de producto (D-1, D-2, D-3, D-11 y D-12).
 -- El orden importa: cada línea recibe solo el primer motivo que cumple.
 with solape as (
     select
@@ -28,6 +28,8 @@ select
         when codigo_producto like 'DCGS%' then 'código DCGS'
         when not regexp_full_match(codigo_producto, '\d{5}[A-Z]*') then 'código que no es producto'
         when factura like 'C%' then 'cancelación'
+        when codigo_producto = '22502' and descripcion like '%60 PIECES%'
+            then 'otro producto con el mismo código'
         when cantidad <= 0 or precio <= 0 then 'cantidad o precio no positivos'
     end as motivo
 from copias

@@ -17,9 +17,13 @@ import pandas as pd
 
 RESULTADOS = Path(__file__).resolve().parents[1] / "resultados"
 
-# Se avisa de un producto cuando su stock no llega a este cuantil de la venta de una semana, que es
-# lo que tarda en llegar el pedido (D-30).
-AVISO_AGOTARSE = "p50_1s"
+# Un producto lleva aviso si su stock no llega a estas ventas de una semana, que es lo que tarda en
+# llegar el pedido (D-30). Cada producto recibe solo el aviso más grave.
+URGENTE, EN_RIESGO = "p50_1s", "p80_1s"
+SIGNIFICADO = {
+    "urgente": "Lo más probable es que se agoten antes de que llegue el pedido.",
+    "en riesgo": "Podrían agotarse si se vende más de lo normal.",
+}
 # Parte de los casos en que las ventas de dos semanas no superan cada columna.
 COBERTURA = {"p50_2s": 50, "p65_2s": 65, "p80_2s": 80, "p90_2s": 90, "p95_2s": 95}
 
@@ -80,7 +84,9 @@ class Tienda:
         t["valor_stock"] = t.stock * t.coste_unitario
         t["exceso"] = (t.stock - t.objetivo_modelo).clip(lower=0)
         t["valor_exceso"] = t.exceso * t.coste_unitario
-        t["se_agota"] = t.stock < t[AVISO_AGOTARSE]
+        t["aviso"] = "ninguno"
+        t.loc[t.stock < t[EN_RIESGO], "aviso"] = "en riesgo"
+        t.loc[t.stock < t[URGENTE], "aviso"] = "urgente"
         self.tabla = t
         self.examen = examen
         self.semanas = sorted(t.semana.unique())
@@ -190,14 +196,13 @@ class Tienda:
         }
 
     def ver_pedido(self, semana=None, limite=20):
-        """Pedido de la semana, lo que cuesta y los productos que se agotarán antes de que llegue."""
+        """Pedido de la semana, lo que cuesta y los productos que se pueden agotar antes de que llegue."""
         limite = self._limite(limite)
         lunes = self._semana(semana)
         t = self._tabla(lunes)
         pedido = t[t.pedido > 0].sort_values(["coste", "codigo_producto"], ascending=[False, True])
-        urgentes = t[t.se_agota].assign(faltarian=lambda x: (x[AVISO_AGOTARSE] - x.stock).map(math.ceil))
-        urgentes = urgentes.assign(margen=urgentes.faltarian * (urgentes.precio - urgentes.coste_unitario))
-        urgentes = urgentes.sort_values(["margen", "codigo_producto"], ascending=[False, True])
+        urgentes = self._avisados(t, "urgente", URGENTE)
+        en_riesgo = self._avisados(t, "en riesgo", EN_RIESGO)
         columnas = ["codigo_producto", "nombre", "stock", "pedido", "coste"]
         return self._respuesta(
             lunes,
@@ -207,15 +212,27 @@ class Tienda:
                 "coste": round(float(pedido.coste.sum()), 2),
                 "llega": f"{lunes + pd.Timedelta(weeks=1):%Y-%m-%d}",
                 "productos_mostrados": len(pedido.head(limite)) if limite else len(pedido),
-                "productos_que_se_agotarian_antes": len(urgentes),
-                "se_agotarian_antes": filas(
-                    urgentes.rename(columns={"p50_1s": "prevision_1_semana"}),
-                    ["codigo_producto", "nombre", "stock", "prevision_1_semana", "faltarian", "pedido"],
-                ),
+                "productos_urgentes": len(urgentes),
+                "productos_en_riesgo": len(en_riesgo),
+                "significado": SIGNIFICADO,
+                "urgentes": urgentes,
+                "en_riesgo": en_riesgo,
             },
             filas(pedido.head(limite) if limite else pedido, columnas),
             [VARIACION],
         )
+
+    @staticmethod
+    def _avisados(t, aviso, ventas):
+        """Productos con ese aviso, primero donde más margen se perdería con esas ventas."""
+        t = t[t.aviso == aviso]
+        t = t.assign(
+            margen=(t[ventas] - t.stock) * (t.precio - t.coste_unitario),
+            prevision_1_semana=t.p50_1s.round().astype(int),
+            venta_alta_1_semana=t.p80_1s.round().astype(int),
+        ).sort_values(["margen", "codigo_producto"], ascending=[False, True])
+        columnas = ["prevision_1_semana", "venta_alta_1_semana", "pedido", "aviso"]
+        return filas(t, ["codigo_producto", "nombre", "stock", *columnas])
 
     def explicar_pedido(self, codigo, semana=None):
         """De dónde sale la cantidad: ventas previstas, colchón, nivel que se busca y stock."""
@@ -244,7 +261,7 @@ class Tienda:
             "pedido": pedido,
             "coste_unitario": round(float(f.coste_unitario), 2),
             "coste": round(float(f.coste), 2),
-            "se_agota_antes_de_que_llegue": bool(f.se_agota),
+            "aviso": f.aviso,
             "fiabilidad": f.fiabilidad,
             "motivo": motivo,
         }
@@ -299,7 +316,7 @@ class Tienda:
             "recomendado": situacion(recomendada),
             "simulado": situacion(nueva),
             "diferencia_de_coste": round((nueva - recomendada) * float(f.coste_unitario), 2),
-            "se_agota_antes_de_que_llegue": bool(f.se_agota),
+            "aviso": f.aviso,
         }
         tabla = [{"opcion": o, **datos[o]} for o in ("recomendado", "simulado")]
         return self._respuesta(lunes, datos, tabla, [VARIACION])

@@ -650,7 +650,7 @@ Seis funciones de `app/consultas.py`. El asistente elegirá una, y ella le devue
 | Consulta | Recibe | Devuelve | Preguntas del plan |
 | --- | --- | --- | --- |
 | `buscar_producto` | Nombre o código | Productos que coinciden, con código y precio | Todas las de un producto |
-| `ver_pedido` | Semana | Qué pedir, cuánto cuesta y qué se agotará antes de que llegue | 1, 2 y 5 |
+| `ver_pedido` | Semana | Qué pedir, cuánto cuesta y qué se puede agotar antes de que llegue | 1, 2 y 5 |
 | `explicar_pedido` | Producto y semana | Previsión, colchón, nivel, stock, pedido y el motivo en una frase | 3 |
 | `simular_cantidad` | Producto y cantidad, o una proporción (0,5 = la mitad), también de todo el pedido | Coste, semanas que dura y probabilidad de que baste | 4 |
 | `ver_prevision` | Producto, o el orden de la lista | Ventas previstas y fiabilidad | 8 y 9 |
@@ -670,19 +670,22 @@ El script se detiene si el nivel de stock recalculado difiere en alguna de las 1
 
 ### Qué se agotará antes de que llegue el pedido
 
-Se avisa cuando el stock $I_{i,t}$ no llega a la previsión central de una semana (D-30):
+Hay dos avisos, según qué ventas de una semana no cubre el stock $I_{i,t}$ (D-30):
 
-$$I_{i,t} < \hat q_{0{,}5}(y_{i,t})$$
+| Aviso | Condición | Qué significa |
+| --- | --- | --- |
+| **Urgente** | $I_{i,t} < \hat q_{0{,}5}(y_{i,t})$ | Lo más probable es que se agote |
+| **En riesgo** | $\hat q_{0{,}5}(y_{i,t}) \le I_{i,t} < \hat q_{0{,}8}(y_{i,t})$ | Podría agotarse si se vende más de lo normal |
 
-Se compara con exigir menos riesgo, en las 12 semanas de prueba, en las que hubo 524 faltas:
+Los urgentes son la lista por defecto; los productos en riesgo se pueden añadir. Lo que ocurrió en las 12 semanas de prueba, en las que hubo 524 faltas:
 
-| Se avisa si el stock no cubre | Avisos | Se agotó de verdad | Faltas avisadas |
+| Se avisa si el stock no cubre | Avisos | Se agotó de verdad (precisión) | Faltas avisadas (recall) |
 | --- | --- | --- | --- |
-| **La previsión central (cuantil 0,5)** | 180, unos 16 por semana | **76 %** | 26 % |
-| El cuantil 0,8 | 399, unos 36 por semana | 55 % | 42 % |
+| **La previsión central (cuantil 0,5): urgentes** | 180, unos 16 por semana | **76 %** | 26 % |
+| **El cuantil 0,8: urgentes y en riesgo** | 399, unos 36 por semana | **55 %** | 42 % |
 | El cuantil 0,95 | 1.306, unos 119 por semana | 24 % | 59 % |
 
-Las medias por semana no cuentan la primera, que empieza con el almacén lleno. De los productos sin aviso se agotó el 3 %. La mayoría de las faltas son saltos de venta que ningún criterio anticipa sin llenar la lista de falsas alarmas. La tabla describe la prueba, no es una validación nueva.
+Las medias por semana no cuentan la primera, que empieza con el almacén lleno. No hay un criterio mejor que otro: con más avisos se escapan menos faltas y hay más falsas alarmas. El 0,95 se descarta porque 3 de cada 4 avisos sobran. De los productos sin ningún aviso se agotó el 3 %. La mayoría de las faltas son saltos de venta que ningún criterio anticipa sin llenar la lista de falsas alarmas. La tabla describe la prueba, no es una validación nueva.
 
 ### Fiabilidad por producto
 
@@ -768,6 +771,6 @@ Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor po
 | D-27 | Ejecutar dbt dentro de Databricks, leyendo este repositorio público | No hace falta crear ni guardar ninguna clave |
 | D-28 | Redondear el importe semanal a 6 decimales antes de entrenar | Sin redondear, las cifras del modelo cambiaban en cada ejecución por el orden de las sumas |
 | D-29 | Usar la media de 5 entrenamientos con distinta semilla | Reduce a menos de la mitad el cambio por producto entre repeticiones, medido antes de la prueba. Más entrenamientos aportan poco |
-| D-30 | Avisar de que un producto se agota si su stock no cubre la previsión central de una semana | Lista corta en la que 3 de cada 4 avisos se cumplen. Un criterio más prudente avisa de más faltas, con casi la mitad de falsas alarmas |
+| D-30 | Dos avisos de que algo se puede agotar: urgente si el stock no cubre la previsión central de una semana, y en riesgo si no cubre el cuantil 0,8. Por defecto, solo los urgentes | En los urgentes se cumplen 3 de cada 4 avisos. Al añadir los productos en riesgo se cumple algo más de la mitad, pero se escapan menos faltas. Cuánto riesgo aceptar lo decide quien usa la web |
 | D-31 | Fiabilidad por producto: error a dos semanas antes de la prueba, en tres grupos iguales | No usa la prueba para formar los grupos, y la separación se mantiene en ella |
 | D-32 | Stock que sobra: lo que supera el nivel que busca el modelo | Es el mismo nivel con el que se decide el pedido, sin añadir otro criterio |

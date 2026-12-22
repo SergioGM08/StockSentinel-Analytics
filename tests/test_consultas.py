@@ -120,13 +120,25 @@ def test_el_limite_no_cambia_los_totales(tienda):
     assert corto["tabla"] == largo["tabla"][:3]
 
 
-def test_aviso_de_agotarse(tienda):
-    r = tienda.ver_pedido("2011-10-24")["datos"]
-    avisados = {f["codigo_producto"]: f for f in r["se_agotarian_antes"]}
-    assert len(avisados) == r["productos_que_se_agotarian_antes"] == 11
-    assert all(f["stock"] < f["prevision_1_semana"] and f["faltarian"] > 0 for f in avisados.values())
-    for codigo in avisados:
-        assert tienda.explicar_pedido(codigo, "2011-10-24")["datos"]["se_agota_antes_de_que_llegue"]
+def test_avisos_de_agotarse(tienda, archivos):
+    semana = "2011-10-24"
+    r = tienda.ver_pedido(semana)["datos"]
+    listas = {"urgente": r["urgentes"], "en riesgo": r["en_riesgo"]}
+    assert (len(r["urgentes"]), len(r["en_riesgo"])) == (11, 22)
+    assert (r["productos_urgentes"], r["productos_en_riesgo"]) == (11, 22)
+    assert set(r["significado"]) == set(listas)
+    p = archivos[1]
+    p = p[p.semana == semana].set_index("codigo_producto")
+    vistos = set()
+    for aviso, lista in listas.items():
+        for f in lista:
+            codigo = f["codigo_producto"]
+            assert codigo not in vistos and f["aviso"] == aviso
+            vistos.add(codigo)
+            assert (f["stock"] < p.p50_1s[codigo]) == (aviso == "urgente")
+            assert f["stock"] < p.p80_1s[codigo]
+            assert tienda.explicar_pedido(codigo, semana)["datos"]["aviso"] == aviso
+    assert tienda.explicar_pedido(WOODLAND, semana)["datos"]["aviso"] == "ninguno"
 
 
 def test_resumen_del_lunes(tienda, archivos):

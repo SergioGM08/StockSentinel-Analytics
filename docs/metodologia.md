@@ -251,7 +251,7 @@ Parte del error es ruido de las ventas semanales, no de la ventana elegida:
 | Media de 6 semanas para el total de las 4 semanas siguientes | 55,0 % |
 | Media de 6 semanas para la suma de los 981 productos | 21,1 % |
 
-El 72,6 % es alto. Es la referencia que el modelo de la 1.4 tiene que mejorar.
+El 72,6 % es alto. Es la referencia que el modelo de la [1.4](#14-previsión-y-pedido) tiene que mejorar.
 
 ### Partir de las ventas del año anterior
 
@@ -319,6 +319,149 @@ Los cortes del 80 % y el 95 % son la convención habitual, no salen de los datos
 - **Una clase no es una prioridad:** ABC se calcula con importe de venta, no con beneficio, porque no hay coste de compra.
 - **Importe por factura:** no incluye portes, devoluciones ni pedidos excepcionales, así que no es la facturación de la tienda.
 
+## 1.4 Previsión y pedido
+
+### Qué se conoce cada lunes
+
+Se prevé con las ventas hasta el domingo anterior, para dos plazos: una semana, comparable con la 1.3, y dos semanas, que es lo que cubre un pedido. Las 12 semanas de prueba se abrieron una sola vez, con el modelo y los parámetros del pedido ya guardados en el commit `7e5347e`.
+
+### Modelo
+
+Un único LightGBM aprende de los 981 productos a la vez. En lugar de prever unidades, prevé la venta en proporción al nivel reciente del producto:
+
+$$e_{i,t} = \frac{\bar y^{(6)}_{i,t} + \bar y^{(13)}_{i,t}}{2} + 1, \qquad \hat y_{i,t} = h\, e_{i,t}\, f(x_{i,t})$$
+
+donde $\bar y^{(n)}$ es la media de las $n$ semanas abiertas anteriores y $h$, el número de semanas que se prevén. Así comparten patrón un producto que vende 5 y otro que vende 500. Cada caso pesa $h\, e_{i,t}$, de modo que el modelo minimiza el error en unidades.
+
+| Variables | Qué aportan |
+| --- | --- |
+| Última semana y medias de 3, 6, 13 y 26 | Nivel y dinámica reciente |
+| Desviación, máximo y semanas sin venta | Lo irregular que es el producto |
+| Facturas por semana | Distinguen muchos clientes pequeños de un pedido suelto |
+| Ventas del año anterior y cuánto subieron entonces el producto y la tienda | Época del año |
+| Semana del año, precio y nombre con «Christmas» | Contexto |
+
+Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por unidad de menos y $1-q$ por unidad de más. Con $q = 0{,}5$ se obtiene la previsión, y con $q = 0{,}95$, el nivel de stock. Se vuelve a entrenar cada 4 semanas, siempre con ventas ya conocidas.
+
+### Elección del modelo, antes de la prueba
+
+26 semanas de entrenamiento, del 14-3-2011 al 5-9-2011 (25.506 casos), con previsión a una semana:
+
+| Previsión | Error (WAPE) | Sesgo |
+| --- | --- | --- |
+| Media de 6 semanas | 67,5 % | −0,6 % |
+| Media de 6 × 0,8 | 63,6 % | −20,5 % |
+| Media de 6 × subida de la tienda hace un año | 70,7 % | +6,3 % |
+| Media de 6 × raíz de la subida del producto hace un año | 69,9 % | −0,1 % |
+| **LightGBM** | **60,1 %** | −24,7 % |
+| LightGBM sin variables del año anterior | 60,3 % | −26,7 % |
+| LightGBM con el doble de árboles y de hojas | 60,2 % | −22,5 % |
+
+- **Parte de la mejora no viene del modelo.** Multiplicar la media por 0,8 ya baja el error, porque las ventas tienen picos y el error absoluto se minimiza en la mediana, que está por debajo de la media. El modelo mejora también esa regla.
+- **El año anterior aporta muy poco** en estas semanas (0,2 puntos). Se mantiene porque aquí no hay otoño, que es cuando más podría ayudar.
+- **Un modelo más grande no mejora**, así que se usa el pequeño.
+
+### Cuánto margen de mejora queda
+
+En esas mismas 26 semanas, la mejor cifra fija por producto, elegida conociendo ya las ventas, falla un 57,6 %. El modelo, sin conocerlas, falla un 60,1 %. No es un límite teórico, pero indica que gran parte del error son saltos de una semana a otra.
+
+También se probó, sin mejora, la media de tres modelos (60,1 %) y mezclar el modelo con la regla del año anterior (63,3 % a partes iguales). El error depende mucho del volumen:
+
+| Productos, por ventas | Mediana de unidades por semana | Error |
+| --- | --- | --- |
+| Tercio que menos vende | 7 | 82,4 % |
+| Tercio central | 26 | 72,2 % |
+| Tercio que más vende | 84 | 56,4 % |
+
+Una mejora grande necesitaría información que estos datos no traen: promociones, visitas a la web, pedidos ya comprometidos o más años de historia. Si se prueban cambios, deben elegirse con estas 26 semanas; la prueba ya se ha abierto y no sirve para elegir.
+
+### Examen final de la previsión
+
+12 semanas, del 12-9-2011 al 4-12-2011:
+
+| Plazo | Media de 6 semanas | Modelo | Semanas en que gana el modelo |
+| --- | --- | --- | --- |
+| **1 semana** (11.772 casos) | 57,9 % | **53,2 %** | 12 de 12 |
+| 2 semanas (10.791 casos) | 49,2 % | 44,3 % | 11 de 11 |
+
+El modelo falla un 8 % menos que la regla simple a una semana. El 72,6 % de la 1.3 se midió en otras semanas; la comparación válida es la de esta tabla, con las mismas semanas para ambos.
+
+El modelo prevé en total un 25,7 % menos de lo vendido, por apuntar a la mediana, y la media, un 9,4 % menos. **Por eso la previsión central no sirve para pedir**, y el pedido usa el cuantil 0,95. La demanda de una semana quedó por debajo de ese cuantil en el 93,4 % de los casos, algo menos del 95 % buscado.
+
+### Supuestos del pedido
+
+Los datos solo traen ventas. **El stock, el plazo y los costes son simulados.**
+
+| Supuesto | Valor | En qué se apoya |
+| --- | --- | --- |
+| Coste de compra | 50 % del precio de venta | Las tiendas de regalos australianas gastan en mercancía entre el 44 % y el 56 % de lo que facturan ([ATO, 2023-24](https://www.ato.gov.au/Business/Small-business-benchmarks/In-detail/Gift-stores/)). No es un dato británico ni de 2011, y esta tienda también vende a mayoristas, con lo que su coste podría ser mayor |
+| Plazo de entrega | 1 semana | Mayoristas británicos con existencias: [2 o 3 días](https://widdop.co.uk/more-info/faq) y [de 1 a 7 días laborables](https://www.gainsboroughgiftware.com/site/delivery). Son plazos actuales. No vale si la tienda importa: [30 a 60 días de fabricación y 25 a 35 de barco](https://www.epicsourcing.co.uk/epic-guides/sourcing-homeware-from-china-vietnam-uk-guide-2026) |
+| Objetivo de servicio | 95 % de las semanas con ventas, sin que falte nada | Elección de negocio, tomada de la versión 1 |
+| Mantener stock | 25 % de su coste al año | Convención del sector: [entre el 20 % y el 30 %](https://www.netsuite.com/portal/resource/articles/inventory-management/inventory-carrying-costs.shtml), sumando capital, almacén, seguros y productos que se estropean o pasan de moda. No es un dato de esta tienda. Solo afecta al coste total |
+| Venta no servida | Se pierde, y cuesta el margen | Tomado de la versión 1 |
+
+### Política de pedido
+
+Cada lunes llega lo pedido el lunes anterior y se pide
+
+$$\text{pedido} = \max(0,\ S_{i,t} - \text{stock} - \text{en camino})$$
+
+$S_{i,t}$ cubre dos semanas, hasta que llegue el pedido siguiente. Se comparan dos formas de calcularlo:
+
+| Política | Nivel $S$ | Ajuste antes de la prueba |
+| --- | --- | --- |
+| Regla simple | Media de 6 semanas × 2 × (1 + colchón) | Colchón del 180 % |
+| Modelo | Cuantil $q$ de la venta de dos semanas | $q = 0{,}95$ |
+
+En ambas se toma el menor valor que llegó al 95 % de servicio en las 26 semanas de validación.
+
+### Examen final del pedido
+
+| | Regla simple | Modelo |
+| --- | --- | --- |
+| Stock medio, a precio de coste | 255.728 £ | **200.864 £ (−21 %)** |
+| Semanas con ventas en las que no faltó nada | 93,7 % | **94,8 %** |
+| Unidades servidas | **95,4 %** | 94,3 % |
+| Coste de mantener stock y margen perdido, 12 semanas | **63.107 £** | 64.170 £ |
+
+**El modelo libera unas 55.000 £ de stock, pero no abarata el conjunto.** Falla en menos ocasiones, y cuando falla deja sin servir más unidades, sobre todo en productos de mucha venta. El margen que pierde ahí compensa lo que ahorra en almacén.
+
+La diferencia depende de qué se iguale:
+
+| Condición común | Stock regla | Stock modelo | Diferencia |
+| --- | --- | --- | --- |
+| 95 % de semanas sin faltas | 303.087 £ | 204.301 £ | −33 % |
+| 95 % de unidades servidas | 242.451 £ | 218.427 £ | −10 % |
+
+Estas dos filas interpolan entre parámetros con las ventas de la prueba ya conocidas. Sirven para comparar, no son un resultado que se hubiera podido obtener entonces.
+
+Ejemplo, «Lunch Bag Woodland», 19-9-2011: el modelo fija un nivel de 702 bolsas. Hay 647, así que pide 55. La regla simple fija 1.310, tiene 1.130 y pide 180. En las 12 semanas no faltó ninguna bolsa con ninguna de las dos.
+
+### Si el pedido tarda 4 semanas
+
+Mismo proceso, con los parámetros elegidos otra vez antes de la prueba (`src/sensibilidad_plazo.py`):
+
+| Política | Stock medio | Semanas sin faltas | Unidades servidas | Coste, 12 semanas |
+| --- | --- | --- | --- | --- |
+| Regla simple (colchón del 130 %) | 446.231 £ | 91,7 % | 94,0 % | 84.794 £ |
+| Modelo ($q = 0{,}925$) | 410.568 £ | 95,7 % | 95,0 % | 65.571 £ |
+
+Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando menos (−8 %) y además falla menos.
+
+### Comprobaciones
+
+- **Sin mirar al futuro:** un test cambia todas las ventas posteriores a un lunes y comprueba que ni las variables ni la previsión de ese lunes se mueven.
+- **Simulación:** un test la compara con un caso de tres semanas hecho a mano.
+
+### Limitaciones
+
+- **Un solo otoño:** el modelo no pudo ensayar esa época antes de la prueba, y 12 semanas de campaña no representan un año.
+- **Picos:** ningún método anticipa un salto aislado. El 24-10-2011 se vendieron 5.328 «World War 2 Gliders» cuando el modelo preveía 651 esa semana; faltaron 3.025.
+- **Arranque:** la simulación empieza con el stock objetivo de cada política, así que la primera semana no pide nada.
+- **Limpieza con datos posteriores:** las ventas anuladas se quitan aunque la cancelación llegara después (1.1). En la práctica, el lunes todavía no se sabría.
+- **Pedidos grandes excluidos (D-5):** el pedido no cubre los excepcionales de 500 unidades o más.
+- **Ventas, no demanda:** la demanda simulada es lo que la tienda vendió de verdad. Si entonces se agotó algo, no se ve.
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -340,3 +483,8 @@ Los cortes del 80 % y el 95 % son la convención habitual, no salen de los datos
 | D-15 | Tratar como cierre las semanas sin ninguna venta en toda la tienda | Son 2, ambas en Navidad. Contarlas como 0 bajaría la media de todos los productos |
 | D-16 | Venta media: 6 semanas abiertas anteriores | Menor error medio al anticipar la semana siguiente, medido antes de la prueba |
 | D-17 | Clases ABC con cortes del 80 % y el 95 % del importe | Convención habitual para ordenar productos por importancia |
+| D-18 | Prever con un LightGBM pequeño, común a todos los productos, en proporción al nivel reciente | Menor error en 26 semanas anteriores a la prueba; uno más grande no mejora |
+| D-19 | Coste de compra: 50 % del precio de venta | Referencia fiscal de tiendas de regalos (44-56 %). Es un supuesto |
+| D-20 | Plazo de entrega: 1 semana, con una prueba aparte de 4 | Coincide con mayoristas británicos con existencias. Es un supuesto |
+| D-21 | Objetivo: que no falte nada en el 95 % de las semanas con ventas. Mantener stock cuesta un 25 % al año | Valores de la versión 1. Son supuestos |
+| D-22 | Pedir hasta el cuantil 0,95 de la venta de dos semanas; la regla simple usa un colchón del 180 % | Menor valor de cada método que llegó al objetivo antes de la prueba |

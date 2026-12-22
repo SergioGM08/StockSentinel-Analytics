@@ -2,7 +2,7 @@
 
 Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
 
-**Estado:** minifase 1.3 terminada (métricas y calidad). Siguiente: 1.4, previsión y pedido.
+**Estado:** minifase 1.4 terminada (previsión y pedido). Siguiente: 1.5, tests automáticos en cada cambio.
 
 ## Resultado hasta ahora
 
@@ -11,6 +11,8 @@ Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una
 Las 1.067.371 líneas del original están explicadas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
 
 Las métricas de ventas por semana y producto están en SQL y coinciden con el mismo cálculo en pandas. El 80 % del importe sale de 820 de los 3.810 productos vendidos en el año anterior a la prueba.
+
+En 12 semanas que el modelo no había visto, el pedido basado en la previsión necesita un **21 % menos de stock** que la regla simple (media de 6 semanas más un colchón) y evita faltas en más semanas: 94,8 % frente a 93,7 %. El coste total es casi igual, porque cuando falla deja sin servir más unidades. El stock, el plazo de entrega y los costes son simulados ([supuestos](docs/metodologia.md#supuestos-del-pedido)).
 
 ## Cómo repetirlo
 
@@ -23,6 +25,11 @@ python src/comparar_dbt.py # comprueba que dbt y Python coinciden
 python src/comparar_metricas.py  # repite las métricas en pandas y las compara
 python src/elegir_ventana.py     # error de cada ventana de la venta media
 python src/comparar_reglas.py    # media reciente frente a ventas del año anterior
+python src/validar_modelos.py    # elige el modelo sin mirar la prueba
+python src/calibrar_pedido.py    # ajusta el pedido sin mirar la prueba
+python src/examen_final.py       # resultado en las 12 semanas de prueba
+python src/sensibilidad_plazo.py # qué cambia si el pedido tarda 4 semanas
+python -m pytest tests           # tests de la previsión y la simulación
 ```
 
 ## Documentación
@@ -32,11 +39,12 @@ python src/comparar_reglas.py    # media reciente frente a ventas del año anter
 - [Cierre de la minifase 1.1](docs/cierres/01-1.1-datos-y-viabilidad.md)
 - [Cierre de la minifase 1.2](docs/cierres/02-1.2-dbt-y-limpieza.md)
 - [Cierre de la minifase 1.3](docs/cierres/03-1.3-metricas-y-calidad.md)
+- [Cierre de la minifase 1.4](docs/cierres/04-1.4-prevision-y-pedido.md)
 
 ## Datos
 
 Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Este proyecto los limpia y adapta; el archivo original no se incluye en el repositorio.
 
-Los datos no traen stock. Cuando se use, será simulado y se indicará.
+Los datos no traen stock, plazos de entrega ni costes de compra. Los que se usan son simulados.
 
 La primera versión del proyecto, con otros datos, está en [StockSentinel](https://github.com/SergioGM08/StockSentinel).

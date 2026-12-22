@@ -1,8 +1,10 @@
 # StockSentinel-Analytics
 
+[![tests](https://github.com/SergioGM08/StockSentinel-Analytics/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/SergioGM08/StockSentinel-Analytics/actions/workflows/tests.yml)
+
 Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
 
-**Estado:** minifase 1.4 terminada (previsión y pedido). Siguiente: 1.5, tests automáticos en cada cambio.
+**Estado:** minifase 1.5 terminada (tests automáticos en cada cambio). Siguiente: 1.6, los modelos de dbt en Databricks.
 
 ## Resultado hasta ahora
 
@@ -32,6 +34,10 @@ python src/sensibilidad_plazo.py # qué cambia si el pedido tarda 4 semanas
 python -m pytest tests           # tests de la previsión y la simulación
 ```
 
+## Tests automáticos
+
+Con cada cambio, GitHub Actions ejecuta la limpieza, los tests de dbt y Python y las comparaciones con pandas sobre una [muestra pequeña](tests/datos/README.md) de los datos. Las cifras de este README salen siempre de los datos completos. Más detalle en la [metodología](docs/metodologia.md#15-tests-automáticos).
+
 ## Documentación
 
 - [Metodología y registro de decisiones](docs/metodologia.md)
@@ -40,10 +46,11 @@ python -m pytest tests           # tests de la previsión y la simulación
 - [Cierre de la minifase 1.2](docs/cierres/02-1.2-dbt-y-limpieza.md)
 - [Cierre de la minifase 1.3](docs/cierres/03-1.3-metricas-y-calidad.md)
 - [Cierre de la minifase 1.4](docs/cierres/04-1.4-prevision-y-pedido.md)
+- [Cierre de la minifase 1.5](docs/cierres/05-1.5-tests-automaticos.md)
 
 ## Datos
 
-Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Este proyecto los limpia y adapta; el archivo original no se incluye en el repositorio.
+Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Este proyecto los limpia y adapta; el archivo original no se incluye en el repositorio, solo una muestra del 3 % sin identificador de cliente para los tests.
 
 Los datos no traen stock, plazos de entrega ni costes de compra. Los que se usan son simulados.
 

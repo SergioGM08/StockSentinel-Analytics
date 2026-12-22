@@ -17,6 +17,7 @@ TOPE_UNIDADES = 500
 MESES_HABITUAL = 6
 UMBRAL_REGULAR = 0.75
 SEMANAS_HISTORIA = 53
+VECES_PRECIO_IMPOSIBLE = 50
 MINIMO_PRODUCTOS = 200
 
 
@@ -84,12 +85,13 @@ def ventas_anuladas(ventas, cancelaciones):
     previas = ventas[ventas.InvoiceDate < INICIO_PRUEBA]
     normal = previas.groupby(["codigo", "semana"]).Quantity.sum().groupby("codigo").median().to_dict()
 
+    # Orden estable: si dos ventas son idénticas, se quita la última línea, igual que en dbt.
     candidatas = {}
-    v = ventas[~ventas.index.isin(enteras.index)].sort_values("InvoiceDate")
+    v = ventas[~ventas.index.isin(enteras.index)].sort_values("InvoiceDate", kind="stable")
     for i, fecha, *clave in zip(v.index, v.InvoiceDate, v.codigo, v.Quantity, v.Country, v.Price):
         candidatas.setdefault(tuple(clave), []).append((fecha, i))
     usadas = set()
-    r = resto.sort_values("InvoiceDate")
+    r = resto.sort_values("InvoiceDate", kind="stable")
     for fecha, codigo, cantidad, pais, precio in zip(
         r.InvoiceDate, r.codigo, -r.Quantity, r.Country, r.Price
     ):
@@ -102,6 +104,12 @@ def ventas_anuladas(ventas, cancelaciones):
                     motivos[i] = "tardía y grande"
                 break
     return motivos
+
+
+def precio_imposible(ventas):
+    """D-14: el total de un pedido apuntado como precio de una unidad."""
+    habitual = ventas.groupby("codigo").Price.transform("median")
+    return ventas.Price >= VECES_PRECIO_IMPOSIBLE * habitual
 
 
 def productos_con_grandes_habituales(ventas):
@@ -146,7 +154,9 @@ def analizar(datos):
     res["ventas_anuladas"] = {
         m: {"lineas": int(f["size"]), "unidades": int(f["sum"])} for m, f in unidades.iterrows()
     }
-    limpias = ventas.drop(index=motivos.index)
+    imposibles = precio_imposible(ventas).drop(index=motivos.index)
+    res["precio_imposible"] = int(imposibles.sum())
+    limpias = ventas.drop(index=motivos.index)[~imposibles]
     grandes = limpias.Quantity >= TOPE_UNIDADES
     habituales = productos_con_grandes_habituales(limpias)
     conservar = grandes & limpias.codigo.isin(habituales)

@@ -21,6 +21,7 @@
       "unidades": 130521
     }
   },
+  "precio_imposible": 12,
   "productos_con_grandes_habituales": 16,
   "lineas_grandes_conservadas": {
     "lineas": 301,
@@ -31,8 +32,8 @@
     "unidades": 818770
   },
   "demanda": {
-    "lineas": 997463,
-    "unidades": 9987453
+    "lineas": 997451,
+    "unidades": 9987439
   },
   "productos_regulares": 981,
   "porcentaje_importe_prueba": 46.3,

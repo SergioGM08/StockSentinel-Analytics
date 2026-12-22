@@ -2,13 +2,15 @@
 
 Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
 
-**Estado:** minifase 1.2 terminada (dbt y limpieza). Siguiente: 1.3, métricas y calidad.
+**Estado:** minifase 1.3 terminada (métricas y calidad). Siguiente: 1.4, previsión y pedido.
 
 ## Resultado hasta ahora
 
 981 productos tienen venta regular y sirven para prever la demanda. El mínimo fijado para seguir era 200.
 
-Las 1.067.371 líneas del original están explicadas: 997.463 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
+Las 1.067.371 líneas del original están explicadas: 997.451 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
+
+Las métricas de ventas por semana y producto están en SQL y coinciden con el mismo cálculo en pandas. El 80 % del importe sale de 820 de los 3.810 productos vendidos en el año anterior a la prueba.
 
 ## Cómo repetirlo
 
@@ -18,6 +20,8 @@ python src/descargar.py    # descarga los datos y elimina el identificador de cl
 python src/viabilidad.py   # aplica los criterios y escribe resultados/viabilidad.json
 cd dbt && dbt build --profiles-dir . && cd ..   # limpieza, modelo en estrella y tests
 python src/comparar_dbt.py # comprueba que dbt y Python coinciden
+python src/comparar_metricas.py  # repite las métricas en pandas y las compara
+python src/elegir_ventana.py     # error de cada ventana de la venta media
 ```
 
 ## Documentación
@@ -26,6 +30,7 @@ python src/comparar_dbt.py # comprueba que dbt y Python coinciden
 - [Criterios propios y supuestos](docs/metodologia.md#criterios-propios-y-supuestos)
 - [Cierre de la minifase 1.1](docs/cierres/01-1.1-datos-y-viabilidad.md)
 - [Cierre de la minifase 1.2](docs/cierres/02-1.2-dbt-y-limpieza.md)
+- [Cierre de la minifase 1.3](docs/cierres/03-1.3-metricas-y-calidad.md)
 
 ## Datos
 

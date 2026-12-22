@@ -17,8 +17,9 @@ Online Retail II (UCI): ventas de una tienda online británica del 1-12-2009 al 
 | Otras que no son venta (cantidad o precio no positivos) | −5.928 |
 | **Líneas de venta** | **1.003.212** |
 | Ventas anuladas por una cancelación | −5.114 |
+| Total de un pedido apuntado como precio (D-14, añadido en la 1.3) | −12 |
 | Líneas excepcionales de 500 unidades o más | −635 |
-| **Demanda** | **997.463** (9.987.453 unidades) |
+| **Demanda** | **997.451** (9.987.439 unidades) |
 
 ### Cancelaciones
 
@@ -106,7 +107,7 @@ El modelo en estrella tiene una tabla de hechos, `fct_ventas`, con una fila por 
 
 | Tabla | Filas | Contenido |
 | --- | --- | --- |
-| `fct_ventas` | 997.463 | Factura, producto, fecha, país, cantidad, precio e importe |
+| `fct_ventas` | 997.451 | Factura, producto, fecha, país, cantidad, precio e importe |
 | `dim_producto` | 4.697 | Código, nombre, historia y si tiene venta regular |
 | `dim_fecha` | 742 | Calendario diario con semana, mes y tramo (historia, entrenamiento, prueba o incompleta) |
 | `dim_pais` | 43 | País, si es Reino Unido y si es un país concreto |
@@ -129,8 +130,9 @@ Cada línea recibe solo el primer motivo que cumple, en este orden:
 | Factura cancelada entera | D-4 | 1.954 | 70.803 | 116.594,13 |
 | Cancelada en un día | D-4 | 2.416 | 180.166 | 305.501,10 |
 | Cancelación tardía y grande | D-4 | 744 | 130.521 | 93.329,01 |
+| Total de un pedido como precio | D-14 | 12 | 14 | 3.479,93 |
 | Pedido grande excepcional | D-5 | 635 | 818.770 | 613.489,36 |
-| **Demanda** | | **997.463** | **9.987.453** | **18.474.159,05** |
+| **Demanda** | | **997.451** | **9.987.439** | **18.470.679,12** |
 | **Original** | | **1.067.371** | **10.608.492** | **19.287.250,57** |
 
 Las cantidades negativas son cancelaciones y ajustes de almacén del original.
@@ -176,17 +178,104 @@ En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 2243
 
 ### Comprobaciones
 
-- **Tests de dbt:** 23. Uno verifica que cada línea del original está en ventas o en exclusiones, una sola vez y con la misma cantidad e importe.
-- **Comparación con Python:** `src/comparar_dbt.py` cruza las 1.067.371 líneas, las unidades de 195.635 pares producto-semana y los 981 productos regulares. No hay diferencias.
-- **Empates:** en 4 casos hay dos ventas idénticas en el mismo minuto, en facturas distintas, y solo se canceló una. SQL y Python eligen una factura diferente. Las unidades por producto y semana no cambian.
+- **Tests de dbt:** 23 al cerrar la 1.2. Uno verifica que cada línea del original está en ventas o en exclusiones, una sola vez y con la misma cantidad e importe.
+- **Comparación con Python:** `src/comparar_dbt.py` cruza las 1.067.371 líneas, las unidades de 195.631 pares producto-semana y los 981 productos regulares. No hay diferencias.
+- **Empates:** en 4 casos hay dos ventas idénticas en el mismo minuto, en facturas distintas, y solo se canceló una. SQL y Python quitan la última línea registrada.
 
 ### Limitaciones
 
 - **Códigos poco claros:** además de `DCGS`, quedan fuera como «código que no es producto» `SP1002` (una pizarra infantil) y `PADS` (rellenos de cojín a 0,001 £). Suman 19 líneas de venta.
 - **Anulaciones manuales:** una venta anulada con el código `M` no se empareja con su cancelación. Solo se ha corregido el caso del 22502.
-- **Precios anómalos:** quedan algunas ventas con un precio muy superior al habitual del producto. Afectan al importe, no a las unidades.
+- **Precios anómalos:** se revisan en la [minifase 1.3](#precios-anómalos).
 - **Nombres repetidos:** algunos códigos distintos comparten nombre, como 10133 y 10134. El código es el identificador, no el nombre.
 - **Sin coste de compra:** los datos solo traen precio de venta.
+
+## 1.3 Métricas y calidad
+
+### Qué cifras se definen
+
+Seis de las diez preguntas del plan necesitan stock o coste, y otras dependen de la previsión. Todo eso llega en la 1.4. Aquí se definen las cifras de ventas en las que se apoyan:
+
+| Tabla | Una fila por | Filas | Para qué |
+| --- | --- | --- | --- |
+| `metricas_tienda_semana` | Semana | 105 | Evolución de la tienda |
+| `metricas_producto_semana` | Producto y semana | 407.076 | Ventas, media previa y año anterior. Base de la previsión y del pedido |
+| `metricas_producto` | Producto | 3.810 | Peso en las ventas, precio medio y regularidad |
+
+### Definiciones
+
+Sea $y_{i,t}$ las unidades del producto $i$ en la semana $t$, y $A$ el conjunto de semanas en que la tienda vendió algo.
+
+| Métrica | Definición |
+| --- | --- |
+| Importe | Suma de cantidad × precio, en libras |
+| Importe por factura | Importe entre número de facturas con demanda |
+| Precio medio | Importe entre unidades |
+| Venta media previa | Media de $y_{i,t}$ en las 6 semanas de $A$ anteriores, sin la actual |
+| Unidades del año anterior | $y_{i,t-52}$ |
+| Proporción de semanas con venta | Semanas de $A$ con $y_{i,t} > 0$ entre semanas de $A$ desde la primera venta |
+| Variabilidad | Desviación típica muestral de $y_{i,t}$ entre su media |
+| Clase ABC | A: productos que suman el primer 80 % del importe. B: hasta el 95 %. C: el resto |
+
+- **Semanas sin ventas:** un producto que no vende en una semana abierta cuenta como 0. Son 213.730 de las 407.076 filas.
+- **Sin mirar al futuro:** la venta media de una semana solo usa semanas anteriores. `metricas_producto` resume las 52 semanas previas a la prueba y no usa ningún dato de ella.
+- **Historia corta:** si un producto tiene menos de 6 semanas previas, la media queda vacía.
+
+### Semanas de cierre
+
+La tienda no registra ninguna venta en las semanas del 28-12-2009 y del 27-12-2010. Se tratan como cierre por Navidad y no entran en las medias (D-15). D-6 y D-7 no cambian: siguen midiendo sobre todas las semanas.
+
+### Cuántas semanas promediar
+
+Se compara la media de las $n$ semanas anteriores con la venta real, en los productos regulares y solo con las 40 semanas abiertas de entrenamiento (38.657 casos). El error es
+
+$$\text{WAPE} = \frac{\sum |y_{i,t} - \hat y_{i,t}|}{\sum y_{i,t}}$$
+
+| Semanas | Error total | Primera mitad | Segunda mitad |
+| --- | --- | --- | --- |
+| 4 | 73,2 % | 76,5 % | 69,9 % |
+| **6** | **72,6 %** | 77,3 % | 67,8 % |
+| 8 | 73,2 % | 79,1 % | 67,3 % |
+| 12 | 75,1 % | 83,5 % | 66,7 % |
+| 26 | 79,5 % | 88,9 % | 70,1 % |
+
+Se usan 6 semanas (D-16). La ventaja sobre 4 u 8 es pequeña, y la mejor cambia entre mitades: 4 semanas en la primera y 12 en la segunda. El error es alto con todas, así que esta media describe las ventas recientes, pero no basta como previsión. La tabla completa sale de `src/elegir_ventana.py`.
+
+### Precios anómalos
+
+La factura 507637 explica los precios más extremos:
+
+| Producto | Unidades | Precio (£) |
+| --- | --- | --- |
+| Flag of St George Car Flag | 10.200 | 0,00 |
+| Flag of St George Car Flag | 1 | 1.157,15 |
+
+Es un pedido de 10.200 banderas a 0,11 £, con el total apuntado como precio de una unidad. Hay 12 líneas con un precio de 50 veces o más el habitual, todas de dos banderas de San Jorge (84016 y 84033). Se excluyen (D-14): suman 14 unidades y 3.479,93 £.
+
+- **Supuesto:** en 7 de las 12 se ve la línea de unidades a 0 £ en la misma factura. En las otras 5 no aparece, y se supone el mismo origen porque el producto y los importes son similares.
+- **Lo que no se recupera:** las unidades reales de esos pedidos no se añaden a la demanda. Cuatro de ellos superan las 500 unidades y habrían salido por D-5 si se cuentan enteros; los demás son de un producto sin venta regular.
+- **Lo que se conserva:** 2.344 líneas tienen un precio de entre 5 y 44 veces el habitual y suman 26.722,59 £, el 0,14 % del importe. Muchas son ventas sueltas a precio normal de productos que luego se liquidaron muy baratos, así que no se consideran errores.
+
+### Clases ABC
+
+| Clase | Productos | Regulares | Importe | Variabilidad mediana |
+| --- | --- | --- | --- | --- |
+| A | 820 | 521 | 80,0 % | 1,03 |
+| B | 957 | 399 | 15,0 % | 1,39 |
+| C | 2.033 | 61 | 5,0 % | 2,63 |
+
+Los cortes del 80 % y el 95 % son la convención habitual, no salen de los datos (D-17).
+
+### Comprobaciones
+
+- **Tests de dbt:** 38. Los nuevos comprueban que las métricas suman lo mismo que las ventas, que ningún producto se repite en una semana, que los 981 regulares tienen métricas y que no quedan cantidades ni precios imposibles.
+- **Comparación con pandas:** `src/comparar_metricas.py` repite las tres tablas a partir del archivo original. Coinciden todas las filas y columnas, con una tolerancia de una millonésima.
+
+### Limitaciones
+
+- **Ventas, no demanda completa:** si un producto se agotó, sus ventas bajan aunque hubiera clientes. Los datos no lo indican.
+- **Una clase no es una prioridad:** ABC se calcula con importe de venta, no con beneficio, porque no hay coste de compra.
+- **Importe por factura:** no incluye portes, devoluciones ni pedidos excepcionales, así que no es la facturación de la tienda.
 
 ## Registro de decisiones
 
@@ -205,3 +294,7 @@ En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 2243
 | D-11 | Excluir los productos de código `DCGS` con un motivo propio | Son productos reales, pero solo suman 124 líneas de venta (265 unidades y 1.154,72 £, menos del 0,01 % del importe) en 16 códigos, y ninguno llega a venta regular |
 | D-12 | Excluir las 2 líneas de la cesta de 60 piezas del código 22502 | Es otro producto, unas 100 veces más caro, y una de las líneas fue anulada |
 | D-13 | Contar como un solo producto los códigos que cambian de color, estampado o tamaño | Es el mismo tipo de artículo, repuesto con pequeñas diferencias |
+| D-14 | Excluir las líneas con un precio de 50 veces o más el habitual del producto | Son el total de un pedido apuntado como precio de una unidad. La siguiente línea más cara está a 44 veces y no sigue ese patrón |
+| D-15 | Tratar como cierre las semanas sin ninguna venta en toda la tienda | Son 2, ambas en Navidad. Contarlas como 0 bajaría la media de todos los productos |
+| D-16 | Venta media: 6 semanas abiertas anteriores | Menor error medio al anticipar la semana siguiente, medido antes de la prueba |
+| D-17 | Clases ABC con cortes del 80 % y el 95 % del importe | Convención habitual para ordenar productos por importancia |

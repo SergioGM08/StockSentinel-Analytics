@@ -15,6 +15,9 @@ MESES = {
 
 TEXTOS = {
     "es": {
+        "modo": "Modo oscuro o claro",
+        "modo_dark": "🌙 Oscuro",
+        "modo_light": "☀️ Claro",
         "titulo": "Pedido de la semana",
         "subtitulo": "Qué pedir, cuánto y por qué, en una tienda online de regalos.",
         "semana": "Semana",
@@ -67,6 +70,9 @@ TEXTOS = {
         ),
     },
     "en": {
+        "modo": "Dark or light mode",
+        "modo_dark": "🌙 Dark",
+        "modo_light": "☀️ Light",
         "titulo": "This week's order",
         "subtitulo": "What to order, how much and why, for an online gift shop.",
         "semana": "Week",

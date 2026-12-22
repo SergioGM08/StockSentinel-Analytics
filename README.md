@@ -102,7 +102,7 @@ flowchart LR
 
 ### La web
 
-Se abre en la última semana de la prueba y enseña lo que cuesta el pedido, qué se puede agotar antes de que llegue y qué hay que pedir. Al pulsar un producto se ve de dónde sale su cantidad. Un interruptor añade a los productos urgentes los que solo están en riesgo, y otro cambia el idioma ([detalle](docs/metodologia.md#22-web-del-pedido)).
+Se abre en la última semana de la prueba y enseña lo que cuesta el pedido, qué se puede agotar antes de que llegue y qué hay que pedir. Al pulsar un producto se ve de dónde sale su cantidad. Un interruptor añade a los productos urgentes los que solo están en riesgo, otro cambia el idioma y otro, el modo oscuro o claro ([detalle](docs/metodologia.md#22-web-del-pedido)).
 
 ![Web con el pedido de la semana](docs/img/web_pedido.png)
 
@@ -349,7 +349,7 @@ flowchart LR
 
 ### The web app
 
-It opens on the last test week and shows what the order costs, what may run out before it arrives and what to order. Clicking a product shows where its amount comes from. One switch adds the products that are only at risk to the urgent ones, and another changes the language ([details, in Spanish](docs/metodologia.md#22-web-del-pedido)).
+It opens on the last test week and shows what the order costs, what may run out before it arrives and what to order. Clicking a product shows where its amount comes from. One switch adds the products that are only at risk to the urgent ones, another changes the language and another, dark or light mode ([details, in Spanish](docs/metodologia.md#22-web-del-pedido)).
 
 ![Web app with the weekly order](docs/img/web_pedido_en.png)
 

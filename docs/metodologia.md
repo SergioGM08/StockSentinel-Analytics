@@ -757,6 +757,12 @@ Se abre en la última semana de la prueba (D-33). El aviso de que es una simulac
 
 Los textos están en `app/i18n.py`, en español e inglés. Los datos no se traducen: los nombres de producto se quedan en inglés, como en el original. Los números sí siguen el idioma (72.441 £ o £72,441), también en el archivo que se descarga. La dirección guarda el idioma: con `?lang=EN` se abre en inglés.
 
+### Modo oscuro y claro
+
+Se abre en modo oscuro y un interruptor lo cambia. La elección se guarda en el navegador de cada visitante. Streamlit solo lee el modo al cargar, así que la página se recarga al cambiarlo; la semana y los avisos elegidos van en la dirección para no perderlos. En la primera visita desde un equipo en modo claro, la página se recarga una vez sola.
+
+La web escribe en la misma clave interna que usa el menú de Streamlit. Si una versión nueva la cambia, la web seguirá funcionando, pero el interruptor dejará de cambiar el modo: por eso la versión está fijada.
+
 ### Publicación
 
 - **Solo lee `resultados/`**, que está en el repositorio. No necesita claves ni base de datos.
@@ -768,7 +774,7 @@ Los textos están en `app/i18n.py`, en español e inglés. Los datos no se tradu
 - **Todas las semanas, en los dos idiomas:** el resumen coincide con las consultas.
 - **La cuenta de la explicación** cuadra en las 11.772 filas de la prueba.
 - **Cambiar de idioma** no cambia los datos ni pierde la semana y el interruptor elegidos.
-- **En un navegador**, con tamaño de ordenador y de móvil, y en tema claro y oscuro.
+- **En un navegador**, con tamaño de ordenador y de móvil, y en modo oscuro y claro.
 
 ### Limitaciones
 

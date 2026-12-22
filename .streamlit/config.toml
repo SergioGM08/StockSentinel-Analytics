@@ -1,4 +1,5 @@
-# Con los dos temas definidos, quien visita la web puede elegir claro u oscuro en el menú.
+# Colores de los dos modos. app.py abre la web en modo oscuro y guarda la elección en el navegador.
+
 [theme.light]
 primaryColor = "#2370cd"
 

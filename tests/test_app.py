@@ -108,3 +108,25 @@ def test_los_dos_idiomas_tienen_los_mismos_textos_y_huecos():
     es, en = i18n.TEXTOS["es"], i18n.TEXTOS["en"]
     assert es.keys() == en.keys()
     assert all(huecos(es[k]) == huecos(en[k]) for k in es)
+
+
+def test_se_abre_en_modo_oscuro(web):
+    assert web.segmented_control(key="modo-dark").value == "dark"
+
+
+def test_la_direccion_conserva_la_semana_y_los_avisos():
+    """Cambiar entre modo oscuro y claro recarga la página."""
+    at = AppTest.from_file(str(RAIZ / "app" / "app.py"), default_timeout=60)
+    at.query_params["semana"] = "2011-10-24"
+    at.query_params["riesgo"] = "1"
+    at.run()
+    assert not at.exception
+    assert at.selectbox(key="semana").value.strftime("%Y-%m-%d") == "2011-10-24"
+    assert cifras(at)[3] == "11" and len(at.dataframe[0].value) == 33
+
+
+def test_una_semana_que_no_existe_en_la_direccion_abre_la_ultima():
+    at = AppTest.from_file(str(RAIZ / "app" / "app.py"), default_timeout=60)
+    at.query_params["semana"] = "2011-09-12"
+    at.run()
+    assert not at.exception and cifras(at)[2] == "603"

@@ -16,6 +16,20 @@ ENLACES = {
     "licencia": "https://creativecommons.org/licenses/by/4.0/",
 }
 
+# Streamlit no deja elegir el modo inicial ni cambiarlo desde la página. Lo lee del navegador al
+# cargar, de la clave que usa su propio menú: se escribe ahí y se recarga. La clave es interna de
+# Streamlit, así que hay que comprobarla al subir de versión.
+PONER_MODO = """<script>
+try {
+  const elegido = "%(elegido)s";
+  if (elegido || !localStorage.getItem("modo-inicial-puesto")) {
+    localStorage.setItem("modo-inicial-puesto", "1");
+    localStorage.setItem(`stActiveTheme-${location.pathname}-v2`, JSON.stringify(elegido || "Dark"));
+    if (elegido || "%(actual)s" === "light") location.reload();
+  }
+} catch (e) {}
+</script>"""
+
 
 @st.cache_resource
 def cargar():
@@ -95,14 +109,18 @@ def tabla_productos(filas, columnas, clave):
 # --- Página ---------------------------------------------------------------------------------------
 
 st.set_page_config(page_title="StockSentinel", page_icon="📦", layout="wide")
-st.html("<style>[data-testid='stMainBlockContainer'] {max-width: 1100px; padding-top: 3rem;}</style>")
+st.html("""<style>
+[data-testid="stMainBlockContainer"] {max-width: 1100px; padding-top: 3rem;}
+[data-testid="stElementContainer"]:has(> [data-testid="stHtml"] script) {display: none;}
+</style>""")
 
 tienda = cargar()
 
 cabecera = st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute")
 hueco_titulo = cabecera.container(width="content")
 # El idioma queda en la dirección: un enlace con ?lang=EN abre la web en inglés.
-idioma = cabecera.segmented_control(
+interruptores = cabecera.container(horizontal=True, width="content")
+idioma = interruptores.segmented_control(
     "Idioma / Language",
     list(i18n.IDIOMAS),
     default="es",
@@ -116,14 +134,34 @@ _ = partial(i18n.texto, idioma)
 fecha, numero, libras = (partial(f, idioma) for f in (i18n.fecha, i18n.numero, i18n.libras))
 etiqueta, frase = partial(i18n.etiqueta, idioma), partial(i18n.frase, idioma)
 
+modo = st.context.theme.type or "dark"
+# La clave lleva el modo actual para que el interruptor siga también al menú de Streamlit.
+elegido = interruptores.segmented_control(
+    _("modo"),
+    ["dark", "light"],
+    default=modo,
+    required=True,
+    format_func=lambda m: _(f"modo_{m}"),
+    key=f"modo-{modo}",
+    label_visibility="collapsed",
+)
+st.html(
+    PONER_MODO % {"elegido": elegido.capitalize() if elegido != modo else "", "actual": modo},
+    unsafe_allow_javascript=True,
+)
+
 hueco_titulo.title(_("titulo"), anchor=False)
 st.markdown(_("subtitulo"))
 st.info(frase(SIMULADO), icon="🧪")
 
 # La primera semana empieza con el almacén lleno y no pide nada: no se ofrece.
+# La semana y los avisos elegidos quedan en la dirección: así no se pierden al recargar la página.
+semanas = {f"{s:%Y-%m-%d}": s for s in tienda.semanas[:0:-1]}
+pedida = st.query_params.get("semana")
 semana = st.selectbox(
     _("semana"),
-    tienda.semanas[:0:-1],
+    list(semanas.values()),
+    index=list(semanas).index(pedida) if pedida in semanas else 0,
     format_func=lambda s: _("lunes", fecha=fecha(s)),
     width=320,
     key="semana",
@@ -149,12 +187,18 @@ with st.container(border=True):
     ver = st.segmented_control(
         _("que_mostrar"),
         ["urgente", "en riesgo"],
-        default="urgente",
+        default="en riesgo" if "riesgo" in st.query_params else "urgente",
         required=True,
         format_func=lambda v: _(f"ver_{v}"),
         key="ver",
         label_visibility="collapsed",
     )
+    en_direccion = {"semana": f"{semana:%Y-%m-%d}", "riesgo": "1" if ver == "en riesgo" else None}
+    for parametro, valor in en_direccion.items():
+        if valor:
+            st.query_params[parametro] = valor
+        else:
+            st.query_params.pop(parametro, None)
     listas = {"urgente": d["urgentes"]}
     if ver == "en riesgo":
         listas["en riesgo"] = d["en_riesgo"]

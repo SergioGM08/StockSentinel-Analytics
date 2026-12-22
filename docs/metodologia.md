@@ -738,6 +738,43 @@ Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor po
 - **Solo productos con venta regular:** los demás códigos no tienen previsión ni pedido.
 - **Un precio por producto:** el coste usa el precio medio anterior a la prueba (1.4).
 
+## 2.2 Web del pedido
+
+### Qué enseña
+
+`app/app.py` muestra lo que devuelven `ver_pedido` y `explicar_pedido`, sin calcular ninguna cifra por su cuenta. Así, la web y el asistente no pueden dar números distintos.
+
+| Parte | Contenido |
+| --- | --- |
+| Resumen | Coste, unidades, productos que pedir y productos urgentes |
+| Qué se puede agotar | Los urgentes; el interruptor añade los que están en riesgo (D-30), cada uno con su marca |
+| Qué hay que pedir | Todos los productos con pedido, de más a menos coste, y la descarga para Excel |
+| Por qué se pide | Al pulsar o buscar un producto: previsión + colchón − stock = pedido |
+
+Se abre en la última semana de la prueba (D-33). El aviso de que es una simulación está siempre arriba, y el de que el pedido de un producto suelto puede variar, bajo la tabla y en cada explicación.
+
+### Idiomas
+
+Los textos están en `app/i18n.py`, en español e inglés. Los datos no se traducen: los nombres de producto se quedan en inglés, como en el original. Los números sí siguen el idioma (72.441 £ o £72,441), también en el archivo que se descarga. La dirección guarda el idioma: con `?lang=EN` se abre en inglés.
+
+### Publicación
+
+- **Solo lee `resultados/`**, que está en el repositorio. No necesita claves ni base de datos.
+- **Dependencias aparte**, en `app/requirements.txt`, para no instalar dbt ni LightGBM. Streamlit 1.69 no admite pyarrow 27, así que la web usa la 26.
+- **GitHub la prueba con esas dependencias**, en una tarea distinta de la del análisis.
+
+### Comprobaciones
+
+- **Todas las semanas, en los dos idiomas:** el resumen coincide con las consultas.
+- **La cuenta de la explicación** cuadra en las 11.772 filas de la prueba.
+- **Cambiar de idioma** no cambia los datos ni pierde la semana y el interruptor elegidos.
+- **En un navegador**, con tamaño de ordenador y de móvil, y en tema claro y oscuro.
+
+### Limitaciones
+
+- **Tablas en el móvil:** hay que deslizarlas para ver todas las columnas.
+- **Se duerme** tras 12 horas sin visitas, por el plan gratuito de Streamlit. Quien entre después la despierta con un botón.
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -774,3 +811,4 @@ Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor po
 | D-30 | Dos avisos de que algo se puede agotar: urgente si el stock no cubre la previsión central de una semana, y en riesgo si no cubre el cuantil 0,8. Por defecto, solo los urgentes | En los urgentes se cumplen 3 de cada 4 avisos. Al añadir los productos en riesgo se cumple algo más de la mitad, pero se escapan menos faltas. Cuánto riesgo aceptar lo decide quien usa la web |
 | D-31 | Fiabilidad por producto: error a dos semanas antes de la prueba, en tres grupos iguales | No usa la prueba para formar los grupos, y la separación se mantiene en ella |
 | D-32 | Stock que sobra: lo que supera el nivel que busca el modelo | Es el mismo nivel con el que se decide el pedido, sin añadir otro criterio |
+| D-33 | La web se abre en la última semana de la prueba y no ofrece la primera | Es la más reciente. La primera empieza con el almacén lleno y no pide nada |

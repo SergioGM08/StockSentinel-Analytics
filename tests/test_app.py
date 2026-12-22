@@ -1,0 +1,110 @@
+"""La web enseña las cifras de las consultas, en los dos idiomas."""
+import string
+import sys
+from pathlib import Path
+
+import pytest
+
+# Streamlit no está en las dependencias del análisis: GitHub pasa estos tests con las de la web.
+pytest.importorskip("streamlit")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ / "app"))
+import consultas as c  # noqa: E402
+import i18n  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def tienda():
+    return c.Tienda.cargar()
+
+
+@pytest.fixture
+def web():
+    at = AppTest.from_file(str(RAIZ / "app" / "app.py"), default_timeout=60).run()
+    assert not at.exception
+    return at
+
+
+def cifras(at):
+    return [m.value for m in at.metric]
+
+
+def test_se_abre_en_espanol_en_la_ultima_semana_y_con_los_urgentes(web):
+    assert web.title[0].value == "Pedido de la semana"
+    assert cifras(web) == ["72.441 £", "68.363", "603", "12"]
+    assert web.selectbox(key="semana").value.strftime("%Y-%m-%d") == "2011-11-28"
+    assert set(web.dataframe[0].value["aviso"]) == {"🔴 Urgente"} and len(web.dataframe[0].value) == 12
+    assert len(web.dataframe[1].value) == 603
+    assert web.info[0].value == c.SIMULADO
+
+
+def test_el_interruptor_anade_los_que_estan_en_riesgo(web):
+    web.segmented_control(key="ver").set_value("en riesgo").run()
+    avisos = web.dataframe[0].value["aviso"].tolist()
+    assert avisos == ["🔴 Urgente"] * 12 + ["🟠 En riesgo"] * 31
+    assert cifras(web)[3] == "12"
+    textos = " ".join(m.value for m in web.markdown)
+    assert all(significado in textos for significado in c.SIGNIFICADO.values())
+
+
+def test_en_ingles_cambian_los_textos_y_no_los_datos(web):
+    nombres = web.dataframe[1].value["nombre"].tolist()
+    web.segmented_control(key="ver").set_value("en riesgo")
+    web.selectbox(key="semana").select_index(5).run()
+    antes = web.dataframe[1].value
+    web.segmented_control(key="lang").set_value("en").run()
+    assert not web.exception
+    assert web.title[0].value == "This week's order"
+    # Se conservan la semana y el interruptor.
+    assert web.dataframe[1].value.equals(antes)
+    assert set(web.dataframe[0].value["aviso"]) == {"🔴 Urgent", "🟠 At risk"}
+    web.selectbox(key="semana").select_index(0).run()
+    assert cifras(web) == ["£72,441", "68,363", "603", "12"]
+    assert web.dataframe[1].value["nombre"].tolist() == nombres
+
+
+@pytest.mark.parametrize("idioma", i18n.IDIOMAS)
+def test_todas_las_semanas_con_pedido_se_abren(web, tienda, idioma):
+    web.segmented_control(key="lang").set_value(idioma)
+    semanas = web.selectbox(key="semana").options
+    assert len(semanas) == len(tienda.semanas) - 1  # la primera no pide nada
+    for i, semana in enumerate(tienda.semanas[:0:-1]):
+        web.selectbox(key="semana").select_index(i).run()
+        assert not web.exception
+        d = tienda.ver_pedido(semana)["datos"]
+        assert cifras(web) == [
+            i18n.libras(idioma, d["coste"]),
+            i18n.numero(idioma, d["unidades"]),
+            i18n.numero(idioma, d["productos"]),
+            i18n.numero(idioma, d["productos_urgentes"]),
+        ]
+
+
+@pytest.mark.parametrize("idioma", i18n.IDIOMAS)
+@pytest.mark.parametrize("codigo, semana", [("20726", 10), ("15034", 0)])
+def test_al_buscar_un_producto_se_explica_su_pedido(web, tienda, idioma, codigo, semana):
+    web.segmented_control(key="lang").set_value(idioma)
+    web.selectbox(key="semana").select_index(semana).run()
+    web.selectbox(key="buscar").set_value(codigo).run()
+    assert not web.exception
+    d = tienda.explicar_pedido(codigo, tienda.semanas[:0:-1][semana])["datos"]
+    textos = " ".join(m.value for m in web.markdown)
+    assert d["nombre"] in textos
+    for clave in ("nivel_objetivo", "pedido"):
+        assert f"**{i18n.numero(idioma, d[clave])}**" in textos
+    assert (i18n.texto(idioma, "no_se_pide") in textos) == (d["pedido"] == 0)
+
+
+def test_la_cuenta_de_la_explicacion_cuadra_en_todos_los_productos(tienda):
+    """La web enseña previsión + colchón − stock = pedido."""
+    t = tienda.tabla
+    assert ((t.objetivo_modelo - t.stock).clip(lower=0) == t.pedido).all()
+
+
+def test_los_dos_idiomas_tienen_los_mismos_textos_y_huecos():
+    huecos = lambda s: sorted(h for _, h, _, _ in string.Formatter().parse(s) if h)  # noqa: E731
+    es, en = i18n.TEXTOS["es"], i18n.TEXTOS["en"]
+    assert es.keys() == en.keys()
+    assert all(huecos(es[k]) == huecos(en[k]) for k in es)

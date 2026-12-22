@@ -1,0 +1,28 @@
+name: stocksentinel
+version: "1.0"
+profile: stocksentinel
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  stocksentinel:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table
+
+# Criterios de limpieza. Se explican en docs/metodologia.md (D-1 a D-11).
+vars:
+  inicio_solape: "2010-12-01"
+  inicio_entrenamiento: "2010-11-29"
+  inicio_prueba: "2011-09-12"
+  fin_prueba: "2011-12-05"        # no incluido
+  primera_semana: "2009-11-30"
+  fin_calendario: "2011-12-12"    # no incluido
+  tope_unidades: 500
+  meses_habitual: 6
+  umbral_regular: 0.75
+  semanas_historia: 53
+  dias_nombre_reciente: 90

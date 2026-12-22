@@ -14,21 +14,18 @@ MOTIVOS = {
     "hasta un día": "cancelada en un día",
     "tardía y grande": "cancelación tardía y grande",
 }
-PRECIO_IMPOSIBLE = "total de un pedido como precio"
 
 
 def resultado_python():
     datos = pd.read_parquet(v.RAIZ / "data" / "ventas_originales.parquet")
     _, ventas, motivos = v.analizar(datos)
-    imposibles = v.precio_imposible(ventas).drop(index=motivos.index)
-    limpias = ventas.drop(index=motivos.index)[~imposibles]
+    limpias = ventas.drop(index=motivos.index)
     habituales = v.productos_con_grandes_habituales(limpias)
     excepcional = (limpias.Quantity >= v.TOPE_UNIDADES) & ~limpias.codigo.isin(habituales)
     demanda = limpias[~excepcional]
     destino = pd.concat(
         [
             motivos.map(MOTIVOS),
-            pd.Series(PRECIO_IMPOSIBLE, index=imposibles.index[imposibles]),
             pd.Series("pedido grande excepcional", index=limpias.index[excepcional]),
             pd.Series("demanda", index=demanda.index),
         ]
@@ -56,7 +53,7 @@ def main():
 
     # Las líneas que Python descarta antes de llegar a ventas deben estar excluidas en dbt.
     esperado = destino_py.reindex(lineas.index)
-    destinos_venta = [*MOTIVOS.values(), PRECIO_IMPOSIBLE, "pedido grande excepcional", "demanda"]
+    destinos_venta = [*MOTIVOS.values(), "pedido grande excepcional", "demanda"]
     en_ventas = lineas.destino.isin(destinos_venta) | esperado.notna()
     errores = int(((lineas.destino != esperado) & en_ventas).sum())
 

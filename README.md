@@ -8,7 +8,7 @@ Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una
 
 981 productos tienen venta regular y sirven para prever la demanda. El mínimo fijado para seguir era 200.
 
-Las 1.067.371 líneas del original están explicadas: 997.451 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
+Las 1.067.371 líneas del original están explicadas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
 
 Las métricas de ventas por semana y producto están en SQL y coinciden con el mismo cálculo en pandas. El 80 % del importe sale de 820 de los 3.810 productos vendidos en el año anterior a la prueba.
 
@@ -22,6 +22,7 @@ cd dbt && dbt build --profiles-dir . && cd ..   # limpieza, modelo en estrella y
 python src/comparar_dbt.py # comprueba que dbt y Python coinciden
 python src/comparar_metricas.py  # repite las métricas en pandas y las compara
 python src/elegir_ventana.py     # error de cada ventana de la venta media
+python src/comparar_reglas.py    # media reciente frente a ventas del año anterior
 ```
 
 ## Documentación

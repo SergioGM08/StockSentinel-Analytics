@@ -71,6 +71,7 @@ models:
                   - factura cancelada entera
                   - cancelada en un día
                   - cancelación tardía y grande
+                  - unida a la línea con su importe
                   - total de un pedido como precio
                   - pedido grande excepcional
 

@@ -106,10 +106,27 @@ def ventas_anuladas(ventas, cancelaciones):
     return motivos
 
 
-def precio_imposible(ventas):
-    """D-14: el total de un pedido apuntado como precio de una unidad."""
+def unir_pedidos_en_dos_lineas(ventas, productos):
+    """D-14: pedidos con las unidades a precio 0 en una línea y el importe total en otra.
+
+    Devuelve las ventas corregidas y cuántos pedidos se han unido y cuántos se han quitado por no
+    saber sus unidades.
+    """
     habitual = ventas.groupby("codigo").Price.transform("median")
-    return ventas.Price >= VECES_PRECIO_IMPOSIBLE * habitual
+    con_importe = ventas[ventas.Price >= VECES_PRECIO_IMPOSIBLE * habitual]
+    a_cero = productos[(productos.Price == 0) & (productos.Quantity > 0)]
+    unidades = a_cero.set_index(["Invoice", "codigo"]).Quantity
+    corregidas, sin_unidades = ventas.copy(), []
+    corregidas["Price"] = corregidas.Price.astype(float)
+    for i, linea in con_importe.iterrows():
+        if (linea.Invoice, linea.codigo) in unidades.index:
+            reales = unidades.loc[[(linea.Invoice, linea.codigo)]].item()
+            corregidas.loc[i, "Price"] = linea.Quantity * linea.Price / reales
+            corregidas.loc[i, "Quantity"] = reales
+        else:
+            sin_unidades.append(i)
+    conteo = {"unidos": len(con_importe) - len(sin_unidades), "excluidos": len(sin_unidades)}
+    return corregidas.drop(index=sin_unidades), conteo
 
 
 def productos_con_grandes_habituales(ventas):
@@ -148,15 +165,14 @@ def analizar(datos):
     res["otro_producto_mismo_codigo"] = int(otro_producto.sum())
     res["otras_no_venta"] = int((~es_cancelacion & ~otro_producto & ~es_venta).sum())
     res["lineas_venta"] = len(ventas)
+    ventas, res["pedidos_en_dos_lineas"] = unir_pedidos_en_dos_lineas(ventas, productos)
 
     motivos = pd.Series(ventas_anuladas(ventas, cancelaciones), dtype=object)
     unidades = ventas.Quantity.reindex(motivos.index).groupby(motivos).agg(["size", "sum"])
     res["ventas_anuladas"] = {
         m: {"lineas": int(f["size"]), "unidades": int(f["sum"])} for m, f in unidades.iterrows()
     }
-    imposibles = precio_imposible(ventas).drop(index=motivos.index)
-    res["precio_imposible"] = int(imposibles.sum())
-    limpias = ventas.drop(index=motivos.index)[~imposibles]
+    limpias = ventas.drop(index=motivos.index)
     grandes = limpias.Quantity >= TOPE_UNIDADES
     habituales = productos_con_grandes_habituales(limpias)
     conservar = grandes & limpias.codigo.isin(habituales)

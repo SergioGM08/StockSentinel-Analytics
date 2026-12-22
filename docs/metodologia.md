@@ -17,9 +17,9 @@ Online Retail II (UCI): ventas de una tienda online británica del 1-12-2009 al 
 | Otras que no son venta (cantidad o precio no positivos) | −5.928 |
 | **Líneas de venta** | **1.003.212** |
 | Ventas anuladas por una cancelación | −5.114 |
-| Total de un pedido apuntado como precio (D-14, añadido en la 1.3) | −12 |
-| Líneas excepcionales de 500 unidades o más | −635 |
-| **Demanda** | **997.451** (9.987.439 unidades) |
+| Importe de un pedido sin sus unidades (D-14, añadido en la 1.3) | −5 |
+| Líneas excepcionales de 500 unidades o más | −640 |
+| **Demanda** | **997.453** (9.987.837 unidades) |
 
 ### Cancelaciones
 
@@ -49,7 +49,7 @@ Hay 936 líneas de 500 unidades o más. El 27 % se repite un año después con e
 | 4 o 5 | 16 | 25 % |
 | 6 o más | 16 | 81 % |
 
-Se conservan las líneas grandes de los 16 productos con 6 meses o más (301 líneas, 310.309 unidades). Las otras 635 líneas (818.770 unidades) se excluyen.
+Se conservan las líneas grandes de los 16 productos con 6 meses o más (301 líneas, 310.309 unidades). Las otras 640 líneas (836.467 unidades) se excluyen, incluidos 5 pedidos corregidos en la 1.3 (D-14).
 
 ### Venta regular
 
@@ -107,7 +107,7 @@ El modelo en estrella tiene una tabla de hechos, `fct_ventas`, con una fila por 
 
 | Tabla | Filas | Contenido |
 | --- | --- | --- |
-| `fct_ventas` | 997.451 | Factura, producto, fecha, país, cantidad, precio e importe |
+| `fct_ventas` | 997.453 | Factura, producto, fecha, país, cantidad, precio e importe |
 | `dim_producto` | 4.697 | Código, nombre, historia y si tiene venta regular |
 | `dim_fecha` | 742 | Calendario diario con semana, mes y tramo (historia, entrenamiento, prueba o incompleta) |
 | `dim_pais` | 43 | País, si es Reino Unido y si es un país concreto |
@@ -126,16 +126,17 @@ Cada línea recibe solo el primer motivo que cumple, en este orden:
 | Código que no es producto | D-3 | 5.823 | 10.116 | −71.887,20 |
 | Cancelación | No es una venta | 17.914 | −467.739 | −716.425,97 |
 | Otro producto con el mismo código | D-12 | 2 | 61 | 39.619,50 |
-| Cantidad o precio no positivos | No es una venta | 5.928 | −320.591 | 0,00 |
+| Cantidad o precio no positivos | No es una venta | 5.921 | −338.686 | 0,00 |
+| Unida a la línea con su importe | D-14 | 7 | 18.095 | 0,00 |
 | Factura cancelada entera | D-4 | 1.954 | 70.803 | 116.594,13 |
 | Cancelada en un día | D-4 | 2.416 | 180.166 | 305.501,10 |
 | Cancelación tardía y grande | D-4 | 744 | 130.521 | 93.329,01 |
-| Total de un pedido como precio | D-14 | 12 | 14 | 3.479,93 |
-| Pedido grande excepcional | D-5 | 635 | 818.770 | 613.489,36 |
-| **Demanda** | | **997.451** | **9.987.439** | **18.470.679,12** |
+| Total de un pedido como precio | D-14 | 5 | 6 | 1.386,81 |
+| Pedido grande excepcional | D-5 | 640 | 818.776 | 615.471,85 |
+| **Demanda** | | **997.453** | **9.987.441** | **18.470.789,75** |
 | **Original** | | **1.067.371** | **10.608.492** | **19.287.250,57** |
 
-Las cantidades negativas son cancelaciones y ajustes de almacén del original.
+Las cantidades negativas son cancelaciones y ajustes de almacén del original. La tabla usa las unidades tal como se registraron. Al corregir los pedidos en dos líneas (D-14), la demanda pasa de 9.987.441 a 9.987.837 unidades; el importe no cambia.
 
 ### Emparejar ventas y cancelaciones en SQL
 
@@ -179,7 +180,7 @@ En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 2243
 ### Comprobaciones
 
 - **Tests de dbt:** 23 al cerrar la 1.2. Uno verifica que cada línea del original está en ventas o en exclusiones, una sola vez y con la misma cantidad e importe.
-- **Comparación con Python:** `src/comparar_dbt.py` cruza las 1.067.371 líneas, las unidades de 195.631 pares producto-semana y los 981 productos regulares. No hay diferencias.
+- **Comparación con Python:** `src/comparar_dbt.py` cruza las 1.067.371 líneas, las unidades de 195.632 pares producto-semana y los 981 productos regulares. No hay diferencias.
 - **Empates:** en 4 casos hay dos ventas idénticas en el mismo minuto, en facturas distintas, y solo se canceló una. SQL y Python quitan la última línea registrada.
 
 ### Limitaciones
@@ -217,7 +218,7 @@ Sea $y_{i,t}$ las unidades del producto $i$ en la semana $t$, y $A$ el conjunto 
 | Variabilidad | Desviación típica muestral de $y_{i,t}$ entre su media |
 | Clase ABC | A: productos que suman el primer 80 % del importe. B: hasta el 95 %. C: el resto |
 
-- **Semanas sin ventas:** un producto que no vende en una semana abierta cuenta como 0. Son 213.730 de las 407.076 filas.
+- **Semanas sin ventas:** un producto que no vende en una semana abierta cuenta como 0. Son 213.729 de las 407.076 filas.
 - **Sin mirar al futuro:** la venta media de una semana solo usa semanas anteriores. `metricas_producto` resume las 52 semanas previas a la prueba y no usa ningún dato de ella.
 - **Historia corta:** si un producto tiene menos de 6 semanas previas, la media queda vacía.
 
@@ -250,7 +251,27 @@ Parte del error es ruido de las ventas semanales, no de la ventana elegida:
 | Media de 6 semanas para el total de las 4 semanas siguientes | 55,0 % |
 | Media de 6 semanas para la suma de los 981 productos | 21,1 % |
 
-El 72,6 % es la referencia que el modelo de la 1.4 tiene que mejorar.
+El 72,6 % es alto. Es la referencia que el modelo de la 1.4 tiene que mejorar.
+
+### Partir de las ventas del año anterior
+
+La alternativa natural es tomar la misma época del año anterior y ajustarla con la dinámica reciente: si en las 6 últimas semanas se vende un 20 % más que en las mismas del año pasado, se sube un 20 %.
+
+$$\hat y_{i,t} = \tilde y_{i,t-52} \cdot \min\!\left(2, \max\!\left(\tfrac12, \frac{\bar y_{i,t}}{\bar y_{i,t-52}}\right)\right)$$
+
+donde $\bar y_{i,t}$ es la media de las 6 semanas abiertas anteriores a $t$, y $\tilde y_{i,t-52}$, la venta del año anterior: la de la misma semana o la media de las 5 semanas de su alrededor.
+
+| Regla | Error |
+| --- | --- |
+| **Media de las 6 últimas semanas** | **67,8 %** |
+| Misma semana del año anterior | 103,7 % |
+| Misma semana × dinámica | 95,5 % |
+| 5 semanas del año anterior × dinámica | 77,2 % |
+| Mitad media de 6, mitad la regla anterior | 69,8 % |
+
+Se mide en 28.083 casos de 34 semanas, del 17-1-2011 al 5-9-2011, los únicos con todos los datos necesarios. Por eso la media de 6 da 67,8 % y no 72,6 %. La tabla sale de `src/comparar_reglas.py`.
+
+La dinámica mejora el uso del año anterior, pero no supera a la media reciente: una semana suelta de hace un año es muy ruidosa para un solo producto. **Esta comparación no incluye el otoño**, que es cuando más debería ayudar el año anterior, porque los datos no tienen un otoño previo con el que probarlo antes del periodo reservado. Por eso el año anterior y la dinámica no se descartan: entran como variables del modelo de la 1.4.
 
 ### Precios anómalos
 
@@ -261,10 +282,20 @@ La factura 507637 explica los precios más extremos:
 | Flag of St George Car Flag | 10.200 | 0,00 |
 | Flag of St George Car Flag | 1 | 1.157,15 |
 
-Es un pedido de 10.200 banderas a 0,11 £, con el total apuntado como precio de una unidad. Hay 12 líneas con un precio de 50 veces o más el habitual, todas de dos banderas de San Jorge (84016 y 84033). Se excluyen (D-14): suman 14 unidades y 3.479,93 £.
+Es un pedido de 10.200 banderas por 1.157,15 £, apuntado en dos líneas: una con las unidades y otra con el importe. La regla para estos casos (D-14) es:
 
-- **Supuesto:** en 7 de las 12 se ve la línea de unidades a 0 £ en la misma factura. En las otras 5 no aparece, y se supone el mismo origen porque el producto y los importes son similares.
-- **Lo que no se recupera:** las unidades reales de esos pedidos no se añaden a la demanda. De los 7 que se ven, 5 superan las 500 unidades y habrían salido igualmente por D-5. Ninguna de las dos banderas tiene venta regular, así que la previsión no cambia.
+1. **Detectar:** la línea tiene un precio de 50 veces o más el habitual del producto. Hay 12, todas de dos banderas de San Jorge (84016 y 84033).
+2. **Unir:** si la misma factura tiene otra línea del mismo producto con unidades y precio 0, las dos pasan a ser una venta. Con $u$ unidades en la línea a precio 0 e importe $I$ en la otra, la cantidad es $u$ y el precio, $I / u$. El ejemplo queda en 10.200 banderas a 0,1134 £.
+3. **Excluir:** si no aparece la línea de unidades, no se sabe cuántas fueron y la línea sale de la demanda.
+
+| Resultado | Pedidos | Importe (£) |
+| --- | --- | --- |
+| Unidos, menos de 500 unidades: entran en la demanda | 2 (299 y 99 unidades) | 110,63 |
+| Unidos, 500 unidades o más: salen por D-5 | 5 (17.697 unidades) | 1.982,49 |
+| Sin línea de unidades: se excluyen | 5 | 1.386,81 |
+
+- **Indicio sobre los 5 excluidos:** en 3 de ellos hay ajustes de almacén del mismo producto entre 3 y 7 minutos después (−3.300, −299 y −10.200 en dos apuntes). Los tres dan el mismo precio, unos 0,085 £, así que parecen pedidos grandes del mismo tipo. No se usan para corregir, porque son apuntes con otro número de factura y la relación no es segura.
+- **Efecto en la previsión:** ninguno. Ninguna de las dos banderas tiene venta regular.
 - **Lo que se conserva:** 2.410 líneas tienen un precio de entre 5 y 44 veces el habitual y suman 27.286,14 £, el 0,15 % del importe. En 2.307 de ellas el mismo precio se repite en otras facturas, y 1.746 son de una sola unidad. Pueden ser otra tarifa o un paquete vendido como una unidad. Los datos no permiten distinguirlo; si son paquetes, faltan unidades en la demanda.
 
 ### Clases ABC
@@ -279,7 +310,7 @@ Los cortes del 80 % y el 95 % son la convención habitual, no salen de los datos
 
 ### Comprobaciones
 
-- **Tests de dbt:** 38. Los nuevos comprueban que las métricas suman lo mismo que las ventas, que ningún producto se repite en una semana, que los 981 regulares tienen métricas y que no quedan cantidades ni precios imposibles.
+- **Tests de dbt:** 39. Los nuevos comprueban que las métricas suman lo mismo que las ventas, que ningún producto se repite en una semana, que los 981 regulares tienen métricas que no quedan cantidades ni precios imposibles y que cada pedido en dos líneas se une una sola vez.
 - **Comparación con pandas:** `src/comparar_metricas.py` repite las tres tablas a partir del archivo original. Coinciden todas las filas y columnas, con una tolerancia de una millonésima.
 
 ### Limitaciones
@@ -305,7 +336,7 @@ Los cortes del 80 % y el 95 % son la convención habitual, no salen de los datos
 | D-11 | Excluir los productos de código `DCGS` con un motivo propio | Son productos reales, pero solo suman 124 líneas de venta (265 unidades y 1.154,72 £, menos del 0,01 % del importe) en 16 códigos, y ninguno llega a venta regular |
 | D-12 | Excluir las 2 líneas de la cesta de 60 piezas del código 22502 | Es otro producto, unas 100 veces más caro, y una de las líneas fue anulada |
 | D-13 | Contar como un solo producto los códigos que cambian de color, estampado o tamaño | Es el mismo tipo de artículo, repuesto con pequeñas diferencias |
-| D-14 | Excluir las líneas con un precio de 50 veces o más el habitual del producto | Son el total de un pedido apuntado como precio de una unidad. La siguiente línea más cara está a 44 veces y no sigue ese patrón |
+| D-14 | Unir los pedidos apuntados en dos líneas, una con las unidades a precio 0 y otra con el importe. Si falta la de unidades, excluir la del importe | Recupera la venta real. Solo se aplica con un precio de 50 veces o más el habitual; la siguiente línea más cara está a 44 veces |
 | D-15 | Tratar como cierre las semanas sin ninguna venta en toda la tienda | Son 2, ambas en Navidad. Contarlas como 0 bajaría la media de todos los productos |
 | D-16 | Venta media: 6 semanas abiertas anteriores | Menor error medio al anticipar la semana siguiente, medido antes de la prueba |
 | D-17 | Clases ABC con cortes del 80 % y el 95 % del importe | Convención habitual para ordenar productos por importancia |

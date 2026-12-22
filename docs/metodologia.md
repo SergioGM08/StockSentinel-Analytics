@@ -341,7 +341,7 @@ donde $\bar y^{(n)}$ es la media de las $n$ semanas abiertas anteriores y $h$, e
 | Ventas del año anterior y cuánto subieron entonces el producto y la tienda | Época del año |
 | Semana del año, precio y nombre con «Christmas» | Contexto |
 
-Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por unidad de menos y $1-q$ por unidad de más. Con $q = 0{,}5$ se obtiene la previsión, y con $q = 0{,}95$, el nivel de stock. Se vuelve a entrenar cada 4 semanas, siempre con ventas ya conocidas.
+Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por unidad de menos y $1-q$ por unidad de más. Con $q = 0{,}5$ se obtiene la previsión, y con $q = 0{,}95$, el nivel de stock. Cada previsión es la media de 5 entrenamientos que solo cambian en el azar (D-29). Se vuelve a entrenar cada 4 semanas, siempre con ventas ya conocidas.
 
 ### Elección del modelo, antes de la prueba
 
@@ -353,17 +353,17 @@ Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por 
 | Media de 6 × 0,8 | 63,6 % | −20,5 % |
 | Media de 6 × subida de la tienda hace un año | 70,7 % | +6,3 % |
 | Media de 6 × raíz de la subida del producto hace un año | 69,9 % | −0,1 % |
-| **LightGBM** | **60,2 %** | −24,6 % |
-| LightGBM sin variables del año anterior | 60,3 % | −26,7 % |
-| LightGBM con el doble de árboles y de hojas | 60,2 % | −22,6 % |
+| **LightGBM** | **60,1 %** | −24,3 % |
+| LightGBM sin variables del año anterior | 60,2 % | −26,5 % |
+| LightGBM con el doble de árboles y de hojas | 60,2 % | −22,4 % |
 
 - **Parte de la mejora no viene del modelo.** Multiplicar la media por 0,8 ya baja el error, porque las ventas tienen picos y el error absoluto se minimiza en la mediana, que está por debajo de la media. El modelo mejora también esa regla.
-- **El año anterior aporta muy poco** en estas semanas (0,2 puntos). Se mantiene porque aquí no hay otoño, que es cuando más podría ayudar.
+- **El año anterior aporta muy poco** en estas semanas (0,1 puntos). Se mantiene porque aquí no hay otoño, que es cuando más podría ayudar.
 - **Un modelo más grande no mejora**, así que se usa el pequeño.
 
 ### Cuánto margen de mejora queda
 
-En esas mismas 26 semanas, la mejor cifra fija por producto, elegida conociendo ya las ventas, falla un 57,6 %. El modelo, sin conocerlas, falla un 60,2 %. No es un límite teórico, pero indica que gran parte del error son saltos de una semana a otra.
+En esas mismas 26 semanas, la mejor cifra fija por producto, elegida conociendo ya las ventas, falla un 57,6 %. El modelo, sin conocerlas, falla un 60,1 %. No es un límite teórico, pero indica que gran parte del error son saltos de una semana a otra.
 
 También se probó en la 1.4, sin mejora, la media de tres modelos y mezclar el modelo con la regla del año anterior (63,3 % a partes iguales). El error depende mucho del volumen:
 
@@ -371,7 +371,7 @@ También se probó en la 1.4, sin mejora, la media de tres modelos y mezclar el 
 | --- | --- | --- |
 | Tercio que menos vende | 7 | 82,1 % |
 | Tercio central | 26 | 72,5 % |
-| Tercio que más vende | 84 | 56,4 % |
+| Tercio que más vende | 84 | 56,2 % |
 
 Una mejora grande necesitaría información que estos datos no traen: promociones, visitas a la web, pedidos ya comprometidos o más años de historia. Si se prueban cambios, deben elegirse con estas 26 semanas; la prueba ya se ha abierto y no sirve para elegir.
 
@@ -382,11 +382,11 @@ Una mejora grande necesitaría información que estos datos no traen: promocione
 | Plazo | Media de 6 semanas | Modelo | Semanas en que gana el modelo |
 | --- | --- | --- | --- |
 | **1 semana** (11.772 casos) | 57,9 % | **53,1 %** | 12 de 12 |
-| 2 semanas (10.791 casos) | 49,2 % | 44,4 % | 11 de 11 |
+| 2 semanas (10.791 casos) | 49,2 % | 44,3 % | 11 de 11 |
 
 El modelo falla un 8 % menos que la regla simple a una semana. El 72,6 % de la 1.3 se midió en otras semanas; la comparación válida es la de esta tabla, con las mismas semanas para ambos.
 
-El modelo prevé en total un 25,4 % menos de lo vendido, por apuntar a la mediana, y la media, un 9,4 % menos. **Por eso la previsión central no sirve para pedir**, y el pedido usa el cuantil 0,95. La demanda de una semana quedó por debajo de ese cuantil en el 93,4 % de los casos, algo menos del 95 % buscado.
+El modelo prevé en total un 25,5 % menos de lo vendido, por apuntar a la mediana, y la media, un 9,4 % menos. **Por eso la previsión central no sirve para pedir**, y el pedido usa el cuantil 0,95. La demanda de una semana quedó por debajo de ese cuantil en el 93,4 % de los casos, algo menos del 95 % buscado.
 
 ### Supuestos del pedido
 
@@ -419,10 +419,10 @@ En ambas se toma el menor valor que llegó al 95 % de servicio en las 26 semanas
 
 | | Regla simple | Modelo |
 | --- | --- | --- |
-| Stock medio, a precio de coste | 255.728 £ | **202.744 £ (−21 %)** |
+| Stock medio, a precio de coste | 255.728 £ | **202.928 £ (−21 %)** |
 | Semanas con ventas en las que no faltó nada | 93,7 % | **94,9 %** |
-| Unidades servidas | **95,4 %** | 94,4 % |
-| Coste de mantener stock y margen perdido, 12 semanas | **63.107 £** | 63.462 £ |
+| Unidades servidas | **95,4 %** | 94,3 % |
+| Coste de mantener stock y margen perdido, 12 semanas | **63.107 £** | 63.685 £ |
 
 **El modelo libera unas 53.000 £ de stock, pero no abarata el conjunto.** Falla en menos ocasiones, y cuando falla deja sin servir más unidades, sobre todo en productos de mucha venta. El margen que pierde ahí compensa lo que ahorra en almacén.
 
@@ -430,12 +430,12 @@ La diferencia depende de qué se iguale:
 
 | Condición común | Stock regla | Stock modelo | Diferencia |
 | --- | --- | --- | --- |
-| 95 % de semanas sin faltas | 303.087 £ | 204.365 £ | −33 % |
-| 95 % de unidades servidas | 242.451 £ | 218.876 £ | −10 % |
+| 95 % de semanas sin faltas | 303.087 £ | 204.051 £ | −33 % |
+| 95 % de unidades servidas | 242.451 £ | 220.031 £ | −9 % |
 
 Estas dos filas interpolan entre parámetros con las ventas de la prueba ya conocidas. Sirven para comparar, no son un resultado que se hubiera podido obtener entonces.
 
-Ejemplo, «Lunch Bag Woodland», 19-9-2011: el modelo fija un nivel de 761 bolsas. Hay 658, así que pide 103. La regla simple fija 1.310, tiene 1.130 y pide 180. En las 12 semanas no faltó ninguna bolsa con ninguna de las dos.
+Ejemplo, «Lunch Bag Woodland», 19-9-2011: el modelo fija un nivel de 730 bolsas. Hay 623, así que pide 107. La regla simple fija 1.310, tiene 1.130 y pide 180. En las 12 semanas no faltó ninguna bolsa con ninguna de las dos.
 
 ### Si el pedido tarda 4 semanas
 
@@ -444,7 +444,7 @@ Mismo proceso, con los parámetros elegidos otra vez antes de la prueba (`src/se
 | Política | Stock medio | Semanas sin faltas | Unidades servidas | Coste, 12 semanas |
 | --- | --- | --- | --- | --- |
 | Regla simple (colchón del 130 %) | 446.231 £ | 91,7 % | 94,0 % | 84.794 £ |
-| Modelo ($q = 0{,}925$) | 408.653 £ | 95,8 % | 94,9 % | 66.230 £ |
+| Modelo ($q = 0{,}925$) | 409.919 £ | 95,9 % | 94,8 % | 66.671 £ |
 
 Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando menos (−8 %) y además falla menos.
 
@@ -456,7 +456,7 @@ Con un proveedor lento hace falta el doble de stock. El modelo sigue necesitando
 ### Limitaciones
 
 - **Un solo otoño:** el modelo no pudo ensayar esa época antes de la prueba, y 12 semanas de campaña no representan un año.
-- **Picos:** ningún método anticipa un salto aislado. El 24-10-2011 se vendieron 5.328 «World War 2 Gliders» cuando el modelo preveía 699 esa semana; faltaron 3.048.
+- **Picos:** ningún método anticipa un salto aislado. El 24-10-2011 se vendieron 5.328 «World War 2 Gliders» cuando el modelo preveía 703 esa semana; faltaron 3.085.
 - **Arranque:** la simulación empieza con el stock objetivo de cada política, así que la primera semana no pide nada.
 - **Limpieza con datos posteriores:** las ventas anuladas se quitan aunque la cancelación llegara después (1.1). En la práctica, el lunes todavía no se sabría.
 - **Pedidos grandes excluidos (D-5):** el pedido no cubre los excepcionales de 500 unidades o más.
@@ -595,9 +595,46 @@ La prueba sacó un fallo: las cifras del modelo cambiaban un poco cada vez que s
 - **Causa:** DuckDB suma en paralelo, y con decimales el orden de la suma cambia la última cifra. El importe semanal variaba menos de 0,000000000003 £. A LightGBM le basta para elegir otros cortes en sus árboles, y a partir de ahí las previsiones se separan.
 - **Corrección:** el importe se redondea a 6 decimales antes de entrenar (D-28).
 - **Resultado:** dos construcciones seguidas en Linux, un segundo Linux y un Windows de GitHub dan las mismas cifras.
-- **Qué cambia en lo publicado:** el stock medio pasa de 200.864 £ a 202.744 £ (sigue siendo un 21 % menos) y el coste, de 64.170 £ a 63.462 £. Las conclusiones son las mismas. El modelo y los parámetros del pedido no se han tocado, y al repetir la validación siguen saliendo elegidos los mismos.
+- **Consecuencia:** el stock medio publicado pasa de 200.864 £ a 202.744 £ y el coste, de 64.170 £ a 63.462 £, todavía con un solo entrenamiento.
 
-Esto indica cuánta precisión tienen las cifras. En esas ejecuciones, el stock y el coste totales variaron alrededor de un 1 %, así que una diferencia de ese tamaño no significa nada. En un producto suelto varía más: el pedido de «Lunch Bag Woodland» del 19-9-2011 pasa de 55 a 103 bolsas.
+**¿Basta un decimal tan pequeño?** Se comprobó cambiando solo eso, con el mismo ordenador, datos y código. Sin tocar nada, dos ejecuciones son idénticas. Al mover los precios al azar en la cifra decimal 15, se obtienen diferencias como las de arriba:
+
+| Qué se cambia, 8 veces cada uno | Stock medio | Coste, 12 semanas | Pedido de «Lunch Bag Woodland», 19-9-2011 |
+| --- | --- | --- | --- |
+| Precio, en la cifra decimal 15 | 201.388 a 204.108 £ | 63.407 a 64.607 £ | 21 a 146 bolsas |
+| La semilla, que fija el azar del entrenamiento | 201.603 a 207.364 £ | 62.867 a 64.705 £ | 66 a 142 bolsas |
+
+El motivo es que un árbol no hace cuentas graduales con el precio, sino preguntas de sí o no. Si el precio de un producto no cambia, su precio relativo es 1; con el ruido, a veces es 0,9999999999999999 y cae al otro lado de «¿es menor que 1?». Cada árbol corrige al anterior, así que la diferencia se arrastra por los 300.
+
+Redondear hace que las cifras se repitan, no que sean más estables: con otra semilla, el nivel de un producto cambia normalmente cerca de un 3 %, y en algunos casos mucho más.
+
+### Media de 5 entrenamientos
+
+Para que el pedido de un producto no dependa del azar de un entrenamiento, se hace la media de varios que solo se diferencian en la semilla (D-29). Combinar previsiones es habitual: el ganador de la competición M5 promediaba [6 modelos LightGBM por serie](https://statmodeling.stat.columbia.edu/wp-content/uploads/2021/10/M5_accuracy_competition.pdf), distintos entre sí, y un [estudio de Amazon](https://arxiv.org/html/2508.10063v1) encuentra que los conjuntos de modelos dan previsiones de demanda más estables sin empeorar apenas el acierto.
+
+El número se eligió con las 26 semanas de validación, repartiendo 20 entrenamientos en grupos:
+
+| Entrenamientos por grupo | Diferencia típica por producto entre dos grupos | La superan 5 de cada 100 | Error del cuantil 0,95 (pérdida por unidad vendida) |
+| --- | --- | --- | --- |
+| 1 | 2,7 % | 9,5 % | 0,1219 |
+| 2 | 1,9 % | 6,9 % | 0,1217 |
+| **5** | **1,2 %** | **4,2 %** | **0,1216** |
+| 10 | 0,9 % | 3,3 % | 0,1216 |
+
+Con 5 se reduce a menos de la mitad. Pasar a 10 mejora poco y dobla el tiempo. El acierto queda igual: la ventaja es la estabilidad.
+
+**Qué cambia en lo publicado.** La prueba ya se había abierto, así que repetir el examen con este cambio no es una prueba nueva. No se eligió por su resultado, y las cifras apenas se mueven: el stock medio pasa de 202.744 £ a 202.928 £ (un 21 % menos que la regla) y el coste, de 63.462 £ a 63.685 £. Al repetir el ajuste con las semanas de validación, salen elegidos los mismos parámetros del pedido.
+
+**Cuánta precisión tienen las cifras.** Se repitió el examen con 8 grupos de 5 semillas distintas:
+
+| | Un entrenamiento, 8 veces | Media de 5, 8 veces |
+| --- | --- | --- |
+| Stock medio | 201.603 a 207.364 £ | 201.949 a 204.813 £ |
+| Frente a la regla simple | −19 % a −21 % | −20 % a −21 % |
+| Coste, 12 semanas (la regla, 63.107 £) | 62.867 a 64.705 £ | 63.184 a 63.973 £ |
+| Pedido de «Lunch Bag Woodland», 19-9-2011 | 66 a 142 bolsas | 70 a 128 bolsas |
+
+Los totales son estables. El pedido de un producto en una semana concreta todavía varía, porque es una resta entre el nivel y el stock: si el nivel de 730 cambia un 3 %, el pedido cambia en 22 bolsas.
 
 ### Limitaciones
 
@@ -636,3 +673,4 @@ Esto indica cuánta precisión tienen las cifras. En esas ejecuciones, el stock 
 | D-26 | Comparar los dos motores con 29 cifras de control dentro del propio `dbt build` | Detecta cambios en filas, textos e importes sin descargar las tablas |
 | D-27 | Ejecutar dbt dentro de Databricks, leyendo este repositorio público | No hace falta crear ni guardar ninguna clave |
 | D-28 | Redondear el importe semanal a 6 decimales antes de entrenar | Sin redondear, las cifras del modelo cambiaban en cada ejecución por el orden de las sumas |
+| D-29 | Usar la media de 5 entrenamientos con distinta semilla | Reduce a menos de la mitad el cambio por producto entre repeticiones, medido antes de la prueba. Más entrenamientos aportan poco |

@@ -33,7 +33,7 @@ Datos reales de Online Retail II: 1.067.371 líneas de venta y 981 productos con
 |---|---|
 | **Stock necesario** | **21 % menos** que la regla simple |
 | **Semanas sin faltas** | 94,9 %, frente al 93,7 % de la regla simple |
-| **Coste total** (almacenaje y margen perdido) | Casi igual: 63.462 £ frente a 63.107 £ |
+| **Coste total** (almacenaje y margen perdido) | Casi igual: 63.685 £ frente a 63.107 £ |
 | **Error de la previsión** | **53 %** (WAPE por producto y semana), frente al 58 % de la media de 6 semanas |
 | **Datos explicados** | El 100 % de las líneas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión |
 
@@ -56,7 +56,7 @@ El stock de cada curva se calcula con las ventas de la prueba ya conocidas. Solo
 | | Hasta cuánto llenar | Hay | Se pide |
 |---|---|---|---|
 | Regla simple | 1.310 | 1.130 | 180 |
-| **Modelo** | **761** | **658** | **103** |
+| **Modelo** | **730** | **623** | **107** |
 
 En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
 
@@ -102,7 +102,7 @@ flowchart LR
 | Pieza | La idea | La matemática, en sencillo |
 |---|---|---|
 | **Regla simple** | «Venderemos la media de las últimas semanas, más un margen» | *Nivel = media de 6 semanas × 2 semanas × 2,8*. El colchón del 180 % es el menor que llegó al objetivo antes de la prueba |
-| **Previsión (LightGBM)** | Muchos árboles de decisión pequeños; cada uno corrige el error de los anteriores | Aprende la venta en proporción al nivel reciente de cada producto, con ventas pasadas, precio y época del año |
+| **Previsión (LightGBM)** | Muchos árboles de decisión pequeños; cada uno corrige el error de los anteriores | Aprende la venta en proporción al nivel reciente de cada producto, con ventas pasadas, precio y época del año. Es la media de 5 entrenamientos, para que el pedido no dependa del azar de uno solo |
 | **Pedido del modelo** | Más colchón para lo imprevisible y menos para lo estable | *Nivel = cuantil 0,95 de la venta de 2 semanas*. *Pedido = nivel − stock − lo que está en camino* |
 
 **Cómo se mide el error.** *WAPE = Σ |previsión − real| / Σ real*: cuántas unidades se fallan por cada 100 vendidas.
@@ -157,7 +157,7 @@ En Linux o macOS cambian dos líneas: `python3.13 -m venv .venv` y `source .venv
 
 ### Ejecución
 
-Desde la raíz del proyecto, en este orden. Todo junto tarda entre 5 y 10 minutos.
+Desde la raíz del proyecto, en este orden. Todo junto tarda unos 25 minutos; casi todo se va en los cuatro pasos que entrenan el modelo.
 
 ```powershell
 python src/descargar.py           # descarga los datos y elimina el identificador de cliente
@@ -258,7 +258,7 @@ Real data from Online Retail II: 1,067,371 sales lines and 981 products with reg
 |---|---|
 | **Stock needed** | **21% less** than the simple rule |
 | **Weeks without stockouts** | 94.9%, against 93.7% for the simple rule |
-| **Total cost** (holding and lost margin) | Almost the same: £63,462 against £63,107 |
+| **Total cost** (holding and lost margin) | Almost the same: £63,685 against £63,107 |
 | **Forecast error** | **53%** (WAPE per product and week), against 58% for the 6-week average |
 | **Data accounted for** | 100% of lines: 997,453 are demand and every other line has a reason for exclusion |
 
@@ -281,7 +281,7 @@ The stock along each curve uses test sales that are already known. Only the larg
 | | Fill up to | In stock | Order |
 |---|---|---|---|
 | Simple rule | 1,310 | 1,130 | 180 |
-| **Model** | **761** | **658** | **103** |
+| **Model** | **730** | **623** | **107** |
 
 Neither method ran out of bags during the 12 weeks.
 
@@ -327,7 +327,7 @@ flowchart LR
 | Piece | The idea | The maths, in plain terms |
 |---|---|---|
 | **Simple rule** | "We will sell the average of the last few weeks, plus a margin" | *Level = 6-week average × 2 weeks × 2.8*. The 180% buffer is the smallest one that reached the target before the test |
-| **Forecast (LightGBM)** | Many small decision trees; each one corrects the error of the previous ones | It learns sales in proportion to each product's recent level, from past sales, price and time of year |
+| **Forecast (LightGBM)** | Many small decision trees; each one corrects the error of the previous ones | It learns sales in proportion to each product's recent level, from past sales, price and time of year. It is the average of 5 training runs, so the order does not depend on the randomness of a single one |
 | **Model order** | More buffer for the unpredictable, less for the stable | *Level = 0.95 quantile of 2-week sales*. *Order = level − stock − what is on its way* |
 
 **How error is measured.** *WAPE = Σ |forecast − actual| / Σ actual*: how many units are missed per 100 sold.
@@ -368,7 +368,7 @@ The source of each one, and what happens if it is wrong, is in the [methodology]
 
 ### Running it
 
-Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes 5 to 10 minutes.
+Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about 25 minutes, almost all of it in the four steps that train the model.
 
 ### Roadmap
 

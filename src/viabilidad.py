@@ -1,0 +1,164 @@
+"""Aplica los criterios de limpieza y cuenta los productos con venta regular.
+
+Los criterios se explican en el registro de decisiones de docs/metodologia.md.
+"""
+import json
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+
+RAIZ = Path(__file__).resolve().parents[1]
+COLUMNAS = ["Invoice", "StockCode", "Description", "Quantity", "InvoiceDate", "Price", "Country"]
+INICIO_PRUEBA = pd.Timestamp("2011-09-12")
+FIN_PRUEBA = pd.Timestamp("2011-12-05")  # no incluido
+PRIMERA_SEMANA = pd.Timestamp("2009-11-30")
+TOPE_UNIDADES = 500
+UMBRAL_REGULAR = 0.75
+SEMANAS_HISTORIA = 53
+MINIMO_PRODUCTOS = 200
+
+
+def quitar_repeticiones(datos):
+    """D-1 y D-2: tramo que repiten las dos hojas y copias exactas."""
+    primera = sorted(datos.hoja.unique())[0]
+    sin_solape = datos[~((datos.hoja == primera) & (datos.InvoiceDate >= "2010-12-01"))]
+    return sin_solape, sin_solape[~sin_solape.duplicated(COLUMNAS)]
+
+
+def solo_productos(datos):
+    """D-3: códigos de cinco cifras con letras opcionales."""
+    codigo = datos.StockCode.str.strip().str.upper()
+    es_producto = codigo.str.match(r"^\d{5}[A-Z]*$")
+    return datos.assign(codigo=codigo)[es_producto].copy()
+
+
+def semana(fechas):
+    return fechas.dt.to_period("W-SUN").dt.start_time
+
+
+def contenido_facturas(datos):
+    """{factura: (país y líneas, fecha, número de líneas)}"""
+    lineas = {}
+    for factura, pais, *linea in zip(
+        datos.Invoice, datos.Country, datos.codigo, datos.Quantity.abs(), datos.Price
+    ):
+        lineas.setdefault((factura, pais), Counter())[tuple(linea)] += 1
+    fechas = datos.groupby("Invoice").InvoiceDate.min().to_dict()
+    return {
+        f: ((p, frozenset(c.items())), fechas[f], sum(c.values())) for (f, p), c in lineas.items()
+    }
+
+
+def facturas_anuladas(ventas, cancelaciones):
+    """Parejas (venta, cancelación) en las que se canceló la factura entera."""
+    por_contenido = {}
+    for factura, (clave, fecha, n) in contenido_facturas(ventas).items():
+        if n >= 2:
+            por_contenido.setdefault(clave, []).append((fecha, factura))
+    parejas, usadas = [], set()
+    canceladas = sorted(contenido_facturas(cancelaciones).items(), key=lambda x: x[1][1])
+    for factura, (clave, fecha, _) in canceladas:
+        previas = [x for x in por_contenido.get(clave, []) if x[0] <= fecha and x[1] not in usadas]
+        if previas:
+            venta = max(previas)[1]
+            usadas.add(venta)
+            parejas.append((venta, factura))
+    return parejas
+
+
+def ventas_anuladas(ventas, cancelaciones):
+    """D-4: ventas que se tratan como error. Devuelve {índice de la venta: motivo}."""
+    parejas = facturas_anuladas(ventas, cancelaciones)
+    enteras = ventas[ventas.Invoice.isin([v for v, _ in parejas])]
+    motivos = dict.fromkeys(enteras.index, "factura entera")
+    resto = cancelaciones[~cancelaciones.Invoice.isin([c for _, c in parejas])]
+
+    # Semana normal: mediana de unidades en semanas con venta, solo con datos previos a la prueba.
+    previas = ventas[ventas.InvoiceDate < INICIO_PRUEBA]
+    normal = previas.groupby(["codigo", "semana"]).Quantity.sum().groupby("codigo").median().to_dict()
+
+    candidatas = {}
+    v = ventas[~ventas.index.isin(enteras.index)].sort_values("InvoiceDate")
+    for i, fecha, *clave in zip(v.index, v.InvoiceDate, v.codigo, v.Quantity, v.Country, v.Price):
+        candidatas.setdefault(tuple(clave), []).append((fecha, i))
+    usadas = set()
+    r = resto.sort_values("InvoiceDate")
+    for fecha, codigo, cantidad, pais, precio in zip(
+        r.InvoiceDate, r.codigo, -r.Quantity, r.Country, r.Price
+    ):
+        for fecha_venta, i in reversed(candidatas.get((codigo, cantidad, pais, precio), [])):
+            if fecha_venta <= fecha and i not in usadas:
+                usadas.add(i)
+                if fecha - fecha_venta <= pd.Timedelta(days=1):
+                    motivos[i] = "hasta un día"
+                elif cantidad >= normal.get(codigo, float("inf")):
+                    motivos[i] = "tardía y grande"
+                break
+    return motivos
+
+
+def productos_regulares(ventas):
+    """D-6 y D-7: medido solo con semanas anteriores a la prueba."""
+    semanas = pd.date_range(PRIMERA_SEMANA, INICIO_PRUEBA, freq="7D", inclusive="left")
+    previas = ventas[ventas.InvoiceDate < INICIO_PRUEBA]
+    con_venta = previas.groupby(["codigo", "semana"]).size().unstack(fill_value=0)
+    con_venta = con_venta.reindex(columns=semanas, fill_value=0) > 0
+    historia = len(semanas) - con_venta.values.argmax(axis=1)
+    proporcion = con_venta.values.sum(axis=1) / historia
+    return con_venta.index[(proporcion >= UMBRAL_REGULAR) & (historia >= SEMANAS_HISTORIA)]
+
+
+def analizar(datos):
+    res = {"lineas_originales": len(datos)}
+    sin_solape, unicas = quitar_repeticiones(datos)
+    res["repetidas_entre_hojas"] = len(datos) - len(sin_solape)
+    res["copias_exactas"] = len(sin_solape) - len(unicas)
+    productos = solo_productos(unicas)
+    res["codigos_no_producto"] = len(unicas) - len(productos)
+    productos["semana"] = semana(productos.InvoiceDate)
+
+    es_cancelacion = productos.Invoice.str.startswith("C")
+    es_venta = ~es_cancelacion & (productos.Quantity > 0) & (productos.Price > 0)
+    cancelaciones = productos[es_cancelacion & (productos.Quantity < 0)]
+    ventas = productos[es_venta]
+    res["lineas_cancelacion"] = int(es_cancelacion.sum())
+    res["otras_no_venta"] = int((~es_cancelacion & ~es_venta).sum())
+    res["lineas_venta"] = len(ventas)
+
+    motivos = pd.Series(ventas_anuladas(ventas, cancelaciones), dtype=object)
+    unidades = ventas.Quantity.reindex(motivos.index).groupby(motivos).agg(["size", "sum"])
+    res["ventas_anuladas"] = {
+        m: {"lineas": int(f["size"]), "unidades": int(f["sum"])} for m, f in unidades.iterrows()
+    }
+    limpias = ventas.drop(index=motivos.index)
+    grandes = limpias.Quantity >= TOPE_UNIDADES
+    res["lineas_grandes"] = {
+        "lineas": int(grandes.sum()),
+        "unidades": int(limpias[grandes].Quantity.sum()),
+    }
+    limpias = limpias[~grandes]
+    res["demanda"] = {"lineas": len(limpias), "unidades": int(limpias.Quantity.sum())}
+
+    regulares = productos_regulares(limpias)
+    prueba = limpias[limpias.InvoiceDate.between(INICIO_PRUEBA, FIN_PRUEBA, inclusive="left")]
+    importe = prueba.Quantity * prueba.Price
+    res["productos_regulares"] = len(regulares)
+    res["porcentaje_importe_prueba"] = float(
+        round(100 * importe[prueba.codigo.isin(regulares)].sum() / importe.sum(), 1)
+    )
+    res["viable"] = len(regulares) >= MINIMO_PRODUCTOS
+    return res, ventas, motivos
+
+
+def main():
+    datos = pd.read_parquet(RAIZ / "data" / "ventas_originales.parquet")
+    res, _, _ = analizar(datos)
+    texto = json.dumps(res, ensure_ascii=False, indent=2)
+    (RAIZ / "resultados").mkdir(exist_ok=True)
+    (RAIZ / "resultados" / "viabilidad.json").write_text(texto + "\n", encoding="utf-8")
+    print(texto)
+
+
+if __name__ == "__main__":
+    main()

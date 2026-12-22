@@ -1,0 +1,34 @@
+{
+  "lineas_originales": 1067371,
+  "repetidas_entre_hojas": 22523,
+  "copias_exactas": 11812,
+  "codigos_no_producto": 5980,
+  "lineas_cancelacion": 17914,
+  "otras_no_venta": 5928,
+  "lineas_venta": 1003214,
+  "ventas_anuladas": {
+    "factura entera": {
+      "lineas": 1954,
+      "unidades": 70803
+    },
+    "hasta un día": {
+      "lineas": 2416,
+      "unidades": 180166
+    },
+    "tardía y grande": {
+      "lineas": 744,
+      "unidades": 130521
+    }
+  },
+  "lineas_grandes": {
+    "lineas": 936,
+    "unidades": 1129079
+  },
+  "demanda": {
+    "lineas": 997164,
+    "unidades": 9677205
+  },
+  "productos_regulares": 981,
+  "porcentaje_importe_prueba": 45.9,
+  "viable": true
+}

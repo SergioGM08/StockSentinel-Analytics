@@ -34,6 +34,17 @@ def main():
         ]
         print(f"{n:>2} semanas  " + "  ".join(texto))
 
+    # Referencias para saber si el error de 6 semanas es alto.
+    media = medias[6]
+    ideal = (reales - reales.median()).abs().sum().sum() / reales.sum().sum()
+    print(f"Mejor cifra fija por producto, conociendo ya las ventas: {100 * ideal:.1f} %")
+    cuatro = unidades.rolling(4).sum().shift(-3).loc[entrenamiento].where(reales.notna())
+    error = (cuatro - 4 * media).abs().sum().sum() / cuatro.sum().sum()
+    print(f"Media de 6 semanas para el total de las 4 siguientes: {100 * error:.1f} %")
+    tienda = reales.sum(axis=1)
+    error = (tienda - media.where(reales.notna()).sum(axis=1)).abs().sum() / tienda.sum()
+    print(f"Media de 6 semanas para la suma de los productos: {100 * error:.1f} %")
+
 
 if __name__ == "__main__":
     main()

@@ -194,7 +194,7 @@ En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 2243
 
 ### Qué cifras se definen
 
-Seis de las diez preguntas del plan necesitan stock o coste, y otras dependen de la previsión. Todo eso llega en la 1.4. Aquí se definen las cifras de ventas en las que se apoyan:
+Ocho de las diez preguntas del plan necesitan stock o coste, y las otras dos, la previsión. Todo eso llega en la 1.4. Aquí se definen las cifras de ventas en las que se apoyan:
 
 | Tabla | Una fila por | Filas | Para qué |
 | --- | --- | --- | --- |
@@ -241,6 +241,17 @@ $$\text{WAPE} = \frac{\sum |y_{i,t} - \hat y_{i,t}|}{\sum y_{i,t}}$$
 
 Se usan 6 semanas (D-16). La ventaja sobre 4 u 8 es pequeña, y la mejor cambia entre mitades: 4 semanas en la primera y 12 en la segunda. El error es alto con todas, así que esta media describe las ventas recientes, pero no basta como previsión. La tabla completa sale de `src/elegir_ventana.py`.
 
+Parte del error es ruido de las ventas semanales, no de la ventana elegida:
+
+| Referencia | Error |
+| --- | --- |
+| Media de 6 semanas, cada producto y semana | 72,6 % |
+| La mejor cifra fija por producto, elegida conociendo ya las ventas | 61,4 % |
+| Media de 6 semanas para el total de las 4 semanas siguientes | 55,0 % |
+| Media de 6 semanas para la suma de los 981 productos | 21,1 % |
+
+El 72,6 % es la referencia que el modelo de la 1.4 tiene que mejorar.
+
 ### Precios anómalos
 
 La factura 507637 explica los precios más extremos:
@@ -253,8 +264,8 @@ La factura 507637 explica los precios más extremos:
 Es un pedido de 10.200 banderas a 0,11 £, con el total apuntado como precio de una unidad. Hay 12 líneas con un precio de 50 veces o más el habitual, todas de dos banderas de San Jorge (84016 y 84033). Se excluyen (D-14): suman 14 unidades y 3.479,93 £.
 
 - **Supuesto:** en 7 de las 12 se ve la línea de unidades a 0 £ en la misma factura. En las otras 5 no aparece, y se supone el mismo origen porque el producto y los importes son similares.
-- **Lo que no se recupera:** las unidades reales de esos pedidos no se añaden a la demanda. Cuatro de ellos superan las 500 unidades y habrían salido por D-5 si se cuentan enteros; los demás son de un producto sin venta regular.
-- **Lo que se conserva:** 2.344 líneas tienen un precio de entre 5 y 44 veces el habitual y suman 26.722,59 £, el 0,14 % del importe. Muchas son ventas sueltas a precio normal de productos que luego se liquidaron muy baratos, así que no se consideran errores.
+- **Lo que no se recupera:** las unidades reales de esos pedidos no se añaden a la demanda. De los 7 que se ven, 5 superan las 500 unidades y habrían salido igualmente por D-5. Ninguna de las dos banderas tiene venta regular, así que la previsión no cambia.
+- **Lo que se conserva:** 2.410 líneas tienen un precio de entre 5 y 44 veces el habitual y suman 27.286,14 £, el 0,15 % del importe. En 2.307 de ellas el mismo precio se repite en otras facturas, y 1.746 son de una sola unidad. Pueden ser otra tarifa o un paquete vendido como una unidad. Los datos no permiten distinguirlo; si son paquetes, faltan unidades en la demanda.
 
 ### Clases ABC
 

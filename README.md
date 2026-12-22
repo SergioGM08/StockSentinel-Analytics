@@ -2,7 +2,7 @@
 
 Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
 
-**Estado:** minifase 1.1 (datos y viabilidad) en revisión. Siguiente: 1.2, dbt y limpieza.
+**Estado:** minifase 1.1 terminada (datos y viabilidad). Siguiente: 1.2, dbt y limpieza.
 
 ## Resultado hasta ahora
 

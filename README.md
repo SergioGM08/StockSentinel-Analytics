@@ -7,6 +7,7 @@
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![dbt](https://img.shields.io/badge/dbt-1.12-FF694B?logo=dbt&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-2.0-FFF000?logo=duckdb&logoColor=black)
+![Databricks](https://img.shields.io/badge/Databricks-Free%20Edition-FF3621?logo=databricks&logoColor=white)
 ![LightGBM](https://img.shields.io/badge/LightGBM-cuantiles-2E8B57)
 [![Licencia: PolyForm Noncommercial](https://img.shields.io/badge/licencia-PolyForm%20Noncommercial-6E40C9)](LICENSE.md)
 
@@ -18,7 +19,7 @@
 
 > **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-**Estado:** cinco de siete minifases de la primera entrega terminadas. Siguiente: los modelos de dbt en Databricks ([hoja de ruta](#hoja-de-ruta)).
+**Estado:** seis de siete minifases de la primera entrega terminadas. Siguiente: la primera publicación ([hoja de ruta](#hoja-de-ruta)).
 
 ### Resultados clave
 
@@ -58,7 +59,7 @@ En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
 | | [StockSentinel](https://github.com/SergioGM08/StockSentinel) | StockSentinel-Analytics |
 |---|---|---|
 | **Datos** | Walmart (M5), 3 tiendas | Online Retail II, una tienda online, con nombres de producto y una licencia que permite publicarlos |
-| **Preparación** | Python | SQL con dbt y DuckDB, con el motivo de cada exclusión |
+| **Preparación** | Python | SQL con dbt, en DuckDB y en Databricks, con el motivo de cada exclusión |
 | **Comprobación** | Tests de Python | 39 tests de datos, comparación de dbt con Python y ejecución automática en GitHub |
 | **Previsión** | Cuatro modelos comparados | Un LightGBM adaptado a menos historia |
 | **Presentación** | Informe en Power BI | Web con asistente (segunda entrega, pendiente) |
@@ -98,6 +99,14 @@ flowchart LR
 
 Se introdujeron siete errores a propósito: la muestra detectó 4 y los datos completos, los 7 ([detalle](docs/metodologia.md#15-tests-automáticos)).
 
+### También en Databricks
+
+La limpieza y las métricas se ejecutan además en Databricks Free Edition, con el mismo código de dbt y los datos completos. Terminan en 2 min 26 s, y un test comprueba que 29 cifras de control coinciden con las de DuckDB ([detalle](docs/metodologia.md#16-dbt-en-databricks)).
+
+![Ejecución terminada en Databricks](docs/img/databricks_ejecucion.png)
+
+Es una demostración que se lanza a mano: para este volumen de datos, DuckDB es suficiente.
+
 ### Supuestos
 
 | Supuesto | Valor |
@@ -129,6 +138,7 @@ dbt build --profiles-dir .        # limpieza, modelo en estrella y tests de dato
 cd ..
 python src/comparar_dbt.py        # comprueba que dbt y Python coinciden
 python src/comparar_metricas.py   # repite las métricas en pandas y las compara
+python src/preparar_databricks.py # opcional: archivo y cifras de control para Databricks
 python src/elegir_ventana.py      # error de cada ventana de la venta media
 python src/comparar_reglas.py     # media reciente frente a ventas del año anterior
 python src/validar_modelos.py     # elige el modelo sin mirar la prueba
@@ -160,8 +170,8 @@ data/               # datos completos y base de datos (no se versiona)
 | 1.3 Métricas y calidad | ✅ [Cierre](docs/cierres/03-1.3-metricas-y-calidad.md) |
 | 1.4 Previsión y pedido | ✅ [Cierre](docs/cierres/04-1.4-prevision-y-pedido.md) |
 | 1.5 Tests automáticos | ✅ [Cierre](docs/cierres/05-1.5-tests-automaticos.md) |
-| 1.6 dbt en Databricks | Siguiente |
-| 1.7 Primera publicación | Pendiente |
+| 1.6 dbt en Databricks | ✅ [Cierre](docs/cierres/06-1.6-dbt-en-databricks.md) |
+| 1.7 Primera publicación | Siguiente |
 | Segunda entrega: web con el pedido, asistente y aviso semanal | Pendiente |
 
 ### Documentación
@@ -185,7 +195,7 @@ Este proyecto los limpia y adapta. El archivo original no se incluye en el repos
 
 ### Tecnologías
 
-Python 3.13 · SQL · dbt · DuckDB · pandas · LightGBM · pytest · GitHub Actions
+Python 3.13 · SQL · dbt · DuckDB · Databricks · pandas · LightGBM · pytest · GitHub Actions
 
 ### Licencia
 
@@ -205,7 +215,7 @@ La licencia cubre el código y la documentación de este proyecto. Los datos de 
 
 > Code, comments and detailed documentation are in Spanish.
 
-**Status:** five of the seven stages of the first release are done. Next: running the dbt models on Databricks ([roadmap](#roadmap)).
+**Status:** six of the seven stages of the first release are done. Next: the first release ([roadmap](#roadmap)).
 
 ### Key results
 
@@ -245,7 +255,7 @@ Neither method ran out of bags during the 12 weeks.
 | | [StockSentinel](https://github.com/SergioGM08/StockSentinel) | StockSentinel-Analytics |
 |---|---|---|
 | **Data** | Walmart (M5), 3 stores | Online Retail II, one online shop, with product names and a licence that allows publishing |
-| **Preparation** | Python | SQL with dbt and DuckDB, with a reason for every exclusion |
+| **Preparation** | Python | SQL with dbt, on DuckDB and Databricks, with a reason for every exclusion |
 | **Checks** | Python tests | 39 data tests, dbt compared with Python, and automated runs on GitHub |
 | **Forecast** | Four models compared | One LightGBM adapted to a shorter history |
 | **Presentation** | Power BI report | Web app with an assistant (second release, pending) |
@@ -285,6 +295,14 @@ flowchart LR
 
 Seven errors were introduced on purpose: the sample caught 4 and the full data caught all 7 ([details, in Spanish](docs/metodologia.md#15-tests-automáticos)).
 
+### Also on Databricks
+
+Cleaning and metrics also run on Databricks Free Edition, with the same dbt code and the full data. They finish in 2 min 26 s, and a test checks that 29 control figures match the DuckDB ones ([details, in Spanish](docs/metodologia.md#16-dbt-en-databricks)).
+
+![Completed run on Databricks](docs/img/databricks_ejecucion.png)
+
+It is a demonstration launched by hand: for this amount of data, DuckDB is enough.
+
 ### Assumptions
 
 | Assumption | Value |
@@ -309,8 +327,8 @@ Requires Python 3.13. Set up the environment as shown in [Puesta en marcha](#pue
 | 1.3 Metrics and quality | ✅ |
 | 1.4 Forecast and order | ✅ |
 | 1.5 Automated tests | ✅ |
-| 1.6 dbt on Databricks | Next |
-| 1.7 First release | Pending |
+| 1.6 dbt on Databricks | ✅ |
+| 1.7 First release | Next |
 | Second release: web app with the order, assistant and weekly alert | Pending |
 
 ### Limitations
@@ -328,7 +346,7 @@ This project cleans and adapts the data. The original file is not included, only
 
 ### Tech stack
 
-Python 3.13 · SQL · dbt · DuckDB · pandas · LightGBM · pytest · GitHub Actions
+Python 3.13 · SQL · dbt · DuckDB · Databricks · pandas · LightGBM · pytest · GitHub Actions
 
 ### License
 

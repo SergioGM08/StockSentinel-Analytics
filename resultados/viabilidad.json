@@ -7,6 +7,10 @@
   "otro_producto_mismo_codigo": 2,
   "otras_no_venta": 5928,
   "lineas_venta": 1003212,
+  "pedidos_en_dos_lineas": {
+    "unidos": 7,
+    "excluidos": 5
+  },
   "ventas_anuladas": {
     "factura entera": {
       "lineas": 1954,
@@ -27,12 +31,12 @@
     "unidades": 310309
   },
   "lineas_grandes_excluidas": {
-    "lineas": 635,
-    "unidades": 818770
+    "lineas": 640,
+    "unidades": 836467
   },
   "demanda": {
-    "lineas": 997463,
-    "unidades": 9987453
+    "lineas": 997453,
+    "unidades": 9987837
   },
   "productos_regulares": 981,
   "porcentaje_importe_prueba": 46.3,

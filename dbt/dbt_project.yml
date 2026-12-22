@@ -13,7 +13,7 @@ models:
     marts:
       +materialized: table
 
-# Criterios de limpieza. Se explican en docs/metodologia.md (D-1 a D-11).
+# Criterios de limpieza y métricas. Se explican en docs/metodologia.md.
 vars:
   inicio_solape: "2010-12-01"
   inicio_entrenamiento: "2010-11-29"
@@ -26,3 +26,8 @@ vars:
   umbral_regular: 0.75
   semanas_historia: 53
   dias_nombre_reciente: 90
+  veces_precio_imposible: 50
+  semanas_media: 6
+  semanas_anio: 52
+  corte_a: 0.80
+  corte_b: 0.95

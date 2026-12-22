@@ -71,7 +71,60 @@ models:
                   - factura cancelada entera
                   - cancelada en un día
                   - cancelación tardía y grande
+                  - unida a la línea con su importe
+                  - total de un pedido como precio
                   - pedido grande excepcional
 
   - name: resumen_conciliacion
     description: Líneas, unidades e importe del original repartidos entre demanda y motivos.
+
+  - name: metricas_tienda_semana
+    description: Una fila por semana completa, incluidas las semanas en que la tienda no vendió nada.
+    columns:
+      - name: semana
+        data_tests: [unique, not_null]
+      - name: abierta
+        description: La tienda vendió algo esa semana (D-15).
+        data_tests: [not_null]
+      - name: importe_por_factura
+        description: Importe entre número de facturas. Vacío si la tienda estaba cerrada.
+
+  - name: metricas_producto_semana
+    description: >
+      Una fila por producto y semana abierta, desde su primera venta. Las semanas sin ventas del
+      producto cuentan como 0.
+    columns:
+      - name: codigo_producto
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_producto'), field: codigo_producto}
+      - name: unidades
+        data_tests: [not_null]
+      - name: venta_media_previa
+        description: >
+          Media de unidades de las 6 semanas abiertas anteriores, sin contar la actual (D-16).
+          Vacía si el producto tiene menos de 6.
+      - name: unidades_anio_anterior
+        description: Unidades 52 semanas antes. Vacía si el producto aún no se vendía.
+
+  - name: metricas_producto
+    description: >
+      Una fila por producto con ventas en las 52 semanas anteriores al periodo de prueba. No usa
+      ningún dato de la prueba.
+    columns:
+      - name: codigo_producto
+        data_tests: [unique, not_null]
+      - name: precio_medio
+        description: Importe entre unidades.
+        data_tests: [not_null]
+      - name: venta_media
+        description: Media de unidades de las 6 últimas semanas abiertas. Vacía si tiene menos de 6.
+      - name: variabilidad
+        description: Desviación típica de las unidades semanales entre su media.
+      - name: clase_abc
+        description: Peso en el importe del año (D-17).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [A, B, C]}

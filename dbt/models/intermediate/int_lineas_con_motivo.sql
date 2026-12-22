@@ -10,7 +10,7 @@ select
                 then 'pedido grande excepcional'
         end
     ) as motivo
-from {{ ref('int_lineas_clasificadas') }} as l
+from {{ ref('int_lineas_corregidas') }} as l
 left join {{ ref('int_ventas_con_anulacion') }} as v using (linea_id)
 left join {{ ref('int_productos_grandes_habituales') }} as h
     on h.codigo_producto = l.codigo_producto

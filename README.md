@@ -21,7 +21,7 @@ La idea: no pedir «lo que se espera vender», sino **lo que hace falta para que
 
 > **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Siguiente: la segunda, una web con el pedido de la semana y un asistente ([hoja de ruta](#hoja-de-ruta)).
+**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya están las consultas que usará el asistente y sigue la web con el pedido de la semana ([hoja de ruta](#hoja-de-ruta)).
 
 ---
 
@@ -89,6 +89,7 @@ flowchart LR
     B --> C[Modelo en estrella<br/>y métricas]
     C --> D[Previsión<br/>LightGBM]
     D --> E[Pedido semanal<br/>y simulación]
+    E --> G[Consultas<br/>del asistente]
     B -.-> F[Exclusiones<br/>con su motivo]
 ```
 
@@ -96,6 +97,7 @@ flowchart LR
 2. **Modelo en estrella y métricas** (`dbt/models/marts/`): una tabla de ventas con producto, fecha y país, y métricas por semana.
 3. **Previsión** (`src/prevision.py`): un único modelo aprende de los 981 productos a la vez.
 4. **Pedido** (`src/pedido.py`): cada lunes se pide hasta el nivel que las ventas de dos semanas solo superarían 5 de cada 100 veces.
+5. **Consultas** (`app/consultas.py`): seis funciones que responden a preguntas como «¿qué pasa si pido la mitad?». El asistente elegirá una y explicará el resultado, sin calcular nada por su cuenta ([detalle](docs/metodologia.md#21-consultas-del-asistente)).
 
 ### La previsión y el pedido
 
@@ -157,7 +159,7 @@ En Linux o macOS cambian dos líneas: `python3.13 -m venv .venv` y `source .venv
 
 ### Ejecución
 
-Desde la raíz del proyecto, en este orden. Todo junto tarda unos 25 minutos; casi todo se va en los cuatro pasos que entrenan el modelo.
+Desde la raíz del proyecto, en este orden. Todo junto tarda unos 30 minutos; casi todo se va en los cinco pasos que entrenan el modelo.
 
 ```powershell
 python src/descargar.py           # descarga los datos y elimina el identificador de cliente
@@ -173,9 +175,10 @@ python src/comparar_reglas.py     # media reciente frente a ventas del año ante
 python src/validar_modelos.py     # elige el modelo sin mirar la prueba
 python src/calibrar_pedido.py     # ajusta el pedido sin mirar la prueba
 python src/examen_final.py        # resultado en las 12 semanas de prueba
+python src/preparar_consultas.py  # previsiones y fiabilidad que leen las consultas
 python src/sensibilidad_plazo.py  # qué cambia si el pedido tarda 4 semanas
 python src/graficos.py            # gráficos de docs/img/
-python -m pytest tests            # tests de la previsión y la simulación
+python -m pytest tests            # tests de la previsión, la simulación y las consultas
 ```
 
 ### Estructura
@@ -183,9 +186,10 @@ python -m pytest tests            # tests de la previsión y la simulación
 ```
 .github/workflows/  # tests automáticos
 dbt/                # limpieza, modelo en estrella, métricas y tests de datos
+app/                # consultas del asistente
 src/                # descarga, comprobaciones, previsión, pedido y gráficos
 tests/              # tests de Python y muestra de datos
-resultados/         # cifras y pedidos de la prueba
+resultados/         # cifras, pedidos y previsiones de la prueba
 docs/               # metodología, decisiones y cierre de cada minifase
 data/               # datos completos y base de datos (no se versiona)
 ```
@@ -201,7 +205,8 @@ data/               # datos completos y base de datos (no se versiona)
 | 1.5 Tests automáticos | ✅ [Cierre](docs/cierres/05-1.5-tests-automaticos.md) |
 | 1.6 dbt en Databricks | ✅ [Cierre](docs/cierres/06-1.6-dbt-en-databricks.md) |
 | 1.7 Primera publicación | ✅ [Cierre](docs/cierres/07-1.7-primera-publicacion.md) |
-| Segunda entrega: web con el pedido, asistente y aviso semanal | Pendiente |
+| 2.1 Consultas del asistente | ✅ [Cierre](docs/cierres/08-2.1-consultas-del-asistente.md) |
+| 2.2 a 2.7 Web con el pedido, asistente y aviso semanal | Pendiente |
 
 ### Documentación
 
@@ -246,7 +251,7 @@ The idea: do not order "what we expect to sell", but **what it takes for nothing
 
 > Code, comments and detailed documentation are in Spanish.
 
-**Status:** first release finished (data, forecast, order, tests and Databricks). Next: the second one, a web app with the weekly order and an assistant ([roadmap](#roadmap)).
+**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the queries the assistant will use are ready, and the web app with the weekly order comes next ([roadmap](#roadmap)).
 
 ---
 
@@ -314,6 +319,7 @@ flowchart LR
     B --> C[Star schema<br/>and metrics]
     C --> D[Forecast<br/>LightGBM]
     D --> E[Weekly order<br/>and simulation]
+    E --> G[Assistant<br/>queries]
     B -.-> F[Exclusions<br/>with their reason]
 ```
 
@@ -321,6 +327,7 @@ flowchart LR
 2. **Star schema and metrics** (`dbt/models/marts/`): a sales table with product, date and country, and weekly metrics.
 3. **Forecast** (`src/prevision.py`): a single model learns from all 981 products at once.
 4. **Order** (`src/pedido.py`): every Monday, stock is filled up to the level that two weeks of sales would exceed only 5 times in 100.
+5. **Queries** (`app/consultas.py`): six functions that answer questions such as "what if I order half?". The assistant will pick one and explain the result, without calculating anything itself ([details, in Spanish](docs/metodologia.md#21-consultas-del-asistente)).
 
 ### The forecast and the order
 
@@ -368,7 +375,7 @@ The source of each one, and what happens if it is wrong, is in the [methodology]
 
 ### Running it
 
-Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about 25 minutes, almost all of it in the four steps that train the model.
+Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about 30 minutes, almost all of it in the five steps that train the model.
 
 ### Roadmap
 
@@ -381,7 +388,8 @@ Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marc
 | 1.5 Automated tests | ✅ |
 | 1.6 dbt on Databricks | ✅ |
 | 1.7 First release | ✅ |
-| Second release: web app with the order, assistant and weekly alert | Pending |
+| 2.1 Assistant queries | ✅ |
+| 2.2 to 2.7 Web app with the order, assistant and weekly alert | Pending |
 
 ### Limitations
 

@@ -641,6 +641,100 @@ Los totales son estables. El pedido de un producto en una semana concreta todav�
 - **Otras versiones u otros procesadores** pueden dar cifras algo distintas. Las comprobadas son las de `requirements.txt` con Python 3.13.
 - **GitHub no repite la previsión en cada cambio** (véase la [1.5](#15-tests-automáticos)); esta comprobación se hizo una vez.
 
+## 2.1 Consultas del asistente
+
+### Qué son
+
+Seis funciones de `app/consultas.py`. El asistente elegirá una, y ella le devuelve las cifras, la tabla que se enseña debajo de la respuesta y los avisos que debe dar. Leen los archivos de `resultados/`, sin entrenar nada ni necesitar la base de datos completa, así que la web podrá funcionar solo con este repositorio.
+
+| Consulta | Recibe | Devuelve | Preguntas del plan |
+| --- | --- | --- | --- |
+| `buscar_producto` | Nombre o código | Productos que coinciden, con código y precio | Todas las de un producto |
+| `ver_pedido` | Semana | Qué pedir, cuánto cuesta y qué se agotará antes de que llegue | 1, 2 y 5 |
+| `explicar_pedido` | Producto y semana | Previsión, colchón, nivel, stock, pedido y el motivo en una frase | 3 |
+| `simular_cantidad` | Producto y cantidad, o una proporción (0,5 = la mitad), también de todo el pedido | Coste, semanas que dura y probabilidad de que baste | 4 |
+| `ver_prevision` | Producto, o el orden de la lista | Ventas previstas y fiabilidad | 8 y 9 |
+| `resumen_tienda` | Semana | Valor del stock, lo que sobra y comparación con la regla simple | 6, 7 y 10 |
+
+Si no se indica la semana, se usa la última de la prueba (28-11-2011).
+
+### Datos añadidos
+
+`src/preparar_consultas.py` calcula lo que la primera entrega no guardaba, con el mismo modelo y sin cambiar ningún ajuste:
+
+- **Previsión a una semana**, que es lo que tarda en llegar el pedido.
+- **Más cuantiles de la venta de dos semanas** (0,5, 0,65, 0,8, 0,9 y 0,95), para saber cuánto riesgo tiene pedir menos.
+- **Error de cada producto** antes de la prueba, para la fiabilidad.
+
+El script se detiene si el nivel de stock recalculado difiere en alguna de las 11.772 filas del publicado. Coinciden todas. Cada cuantil se entrena por separado y a veces uno supera al siguiente; se recorta en 17 de las 94.176 previsiones.
+
+### Qué se agotará antes de que llegue el pedido
+
+Se avisa cuando el stock $I_{i,t}$ no llega a la previsión central de una semana (D-30):
+
+$$I_{i,t} < \hat q_{0{,}5}(y_{i,t})$$
+
+Se compara con exigir menos riesgo, en las 12 semanas de prueba, en las que hubo 524 faltas:
+
+| Se avisa si el stock no cubre | Avisos | Se agotó de verdad | Faltas avisadas |
+| --- | --- | --- | --- |
+| **La previsión central (cuantil 0,5)** | 180, unos 16 por semana | **76 %** | 26 % |
+| El cuantil 0,8 | 399, unos 36 por semana | 55 % | 42 % |
+| El cuantil 0,95 | 1.306, unos 119 por semana | 24 % | 59 % |
+
+Las medias por semana no cuentan la primera, que empieza con el almacén lleno. De los productos sin aviso se agotó el 3 %. La mayoría de las faltas son saltos de venta que ningún criterio anticipa sin llenar la lista de falsas alarmas. La tabla describe la prueba, no es una validación nueva.
+
+### Fiabilidad por producto
+
+Es el error de la previsión de dos semanas en los 25 lunes anteriores a la prueba, del 14-3 al 29-8-2011:
+
+$$\text{WAPE}_i = \frac{\sum_t |y_{i,t} - \hat y_{i,t}|}{\sum_t y_{i,t}}$$
+
+Los 981 productos se reparten en tres grupos de 327 (D-31). La separación se mantiene en la prueba, que no se usó para formarlos:
+
+| Fiabilidad | Error antes de la prueba | Error en la prueba |
+| --- | --- | --- |
+| Alta | 39 % | 39 % |
+| Media | 58 % | 47 % |
+| Baja | 79 % | 58 % |
+
+Es una comparación entre productos: «alta» no significa que acierte siempre. La lista de los menos fiables solo incluye lo que se pide esa semana. Sin ese filtro la encabezan productos que ya casi no se venden.
+
+### Qué pasa si se pide otra cantidad
+
+La función compara stock más pedido con los cuantiles de la venta de dos semanas y dice entre qué dos queda. No da un porcentaje exacto, porque solo hay cinco puntos calculados. Lo que ocurrió en la prueba está algo por debajo de lo previsto:
+
+| Cuantil | 50 % | 65 % | 80 % | 90 % | 95 % |
+| --- | --- | --- | --- | --- | --- |
+| Casos en que las ventas no lo superaron | 48 % | 62 % | 77 % | 88 % | 94 % |
+
+Ejemplo, «Lunch Bag Woodland», 19-9-2011: pedir 54 bolsas en lugar de 107 deja 677 para dos semanas, y la probabilidad de que basten baja de «95 % o más» a «entre el 90 % y el 95 %».
+
+### Stock que sobra
+
+Es lo que supera el nivel que busca el modelo, $\max(0, I_{i,t} - S_{i,t})$, a precio de coste (D-32). El 28-11-2011 hay 236.835 £ en el almacén y sobran 20.313 £, repartidas en 370 productos.
+
+Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor porque cuenta lo que se vende durante la semana.
+
+### Lo que las respuestas avisan siempre
+
+- El stock, el plazo y el coste son simulados.
+- El pedido de un producto suelto varía entre entrenamientos (1.7).
+- La previsión central se queda corta en conjunto (1.4) y no sirve como cantidad que pedir.
+- Tener menos stock no es un ahorro: el coste total es casi igual.
+
+### Comprobaciones
+
+- **Cifras de la primera entrega:** los tests llevan escritas a mano las del README: 202.928 £ y 255.728 £ de stock, 94,9 % y 93,7 % de semanas sin faltas, 63.685 £ y 63.107 £ de coste, 53 % y 58 % de error y el ejemplo de «Lunch Bag Woodland». El stock, el servicio, el coste y el error se rehacen además a partir de las tablas que leen las consultas.
+- **Sin mirar al futuro:** un test cambia las ventas de una semana y todo lo posterior, y ninguna respuesta de esa semana cambia. La única excepción es la comparación con la regla simple, que resume las 12 semanas ya terminadas y lo indica.
+- **Errores a propósito:** de siete cambios que alteran una respuesta, los tests detectaron cinco. Se reforzaron para los otros dos.
+
+### Limitaciones
+
+- **Nombres en inglés:** el buscador compara palabras, no traduce. El asistente tendrá que pasar «lunch bag», no «bolsa».
+- **Solo productos con venta regular:** los demás códigos no tienen previsión ni pedido.
+- **Un precio por producto:** el coste usa el precio medio anterior a la prueba (1.4).
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -674,3 +768,6 @@ Los totales son estables. El pedido de un producto en una semana concreta todav�
 | D-27 | Ejecutar dbt dentro de Databricks, leyendo este repositorio público | No hace falta crear ni guardar ninguna clave |
 | D-28 | Redondear el importe semanal a 6 decimales antes de entrenar | Sin redondear, las cifras del modelo cambiaban en cada ejecución por el orden de las sumas |
 | D-29 | Usar la media de 5 entrenamientos con distinta semilla | Reduce a menos de la mitad el cambio por producto entre repeticiones, medido antes de la prueba. Más entrenamientos aportan poco |
+| D-30 | Avisar de que un producto se agota si su stock no cubre la previsión central de una semana | Lista corta en la que 3 de cada 4 avisos se cumplen. Un criterio más prudente avisa de más faltas, con casi la mitad de falsas alarmas |
+| D-31 | Fiabilidad por producto: error a dos semanas antes de la prueba, en tres grupos iguales | No usa la prueba para formar los grupos, y la separación se mantiene en ella |
+| D-32 | Stock que sobra: lo que supera el nivel que busca el modelo | Es el mismo nivel con el que se decide el pedido, sin añadir otro criterio |

@@ -94,11 +94,11 @@ Los datos no indican el motivo de una cancelación ni si un pedido grande volver
 | D-n | Decisión | Criterio |
 | --- | --- | --- |
 | D-1 | Contar una sola vez el tramo que repiten las dos hojas | Las 22.523 líneas son idénticas en ambas |
-| D-2 | Quitar copias exactas y conservar una línea | Mismos valores en todas las columnas. Decidido por Sergio |
+| D-2 | Quitar copias exactas y conservar una línea | Mismos valores en todas las columnas. |
 | D-3 | Usar solo códigos de cinco cifras con letras opcionales | Excluye portes, ajustes, vales y pruebas |
-| D-4 | Anular ventas canceladas en un día, por factura entera o por cantidad de al menos una semana normal | Las anulaciones grandes parecen correcciones, no devoluciones. Decidido por Sergio |
-| D-5 | Excluir líneas de 500 unidades o más, salvo en productos que las tienen en 6 meses distintos o más antes de la prueba | Separa pedidos excepcionales de demanda habitual. Decidido por Sergio |
-| D-6 | Venta regular: ventas en al menos el 75 % de las semanas desde la primera venta | Fijado antes de ver los datos. Decidido por Sergio |
-| D-7 | Exigir 53 semanas de historia antes de la prueba | El modelo usa la misma semana del año anterior. Propuesto por Claude |
-| D-8 | Prueba de 12 semanas, del 12-9-2011 al 4-12-2011 | Reparto 77/23 por fechas. Sergio pidió seguir el estándar; las fechas las fijó Claude |
+| D-4 | Anular ventas canceladas en un día, por factura entera o por cantidad de al menos una semana normal | Las anulaciones grandes parecen correcciones, no devoluciones. |
+| D-5 | Excluir líneas de 500 unidades o más, salvo en productos que las tienen en 6 meses distintos o más antes de la prueba | Separa pedidos excepcionales de demanda habitual. |
+| D-6 | Venta regular: ventas en al menos el 75 % de las semanas desde la primera venta | Fijado antes de ver los datos. |
+| D-7 | Exigir 53 semanas de historia antes de la prueba | El modelo usa la misma semana del año anterior. |
+| D-8 | Prueba de 12 semanas, del 12-9-2011 al 4-12-2011 | Reparto 77/23 por fechas. |
 | D-9 | Excluir la semana del 5-12-2011 | Está incompleta: los datos acaban el viernes 9 |

@@ -20,7 +20,6 @@ python src/viabilidad.py   # aplica los criterios y escribe resultados/viabilida
 
 - [Metodología y registro de decisiones](docs/metodologia.md)
 - [Criterios propios y supuestos](docs/metodologia.md#criterios-propios-y-supuestos)
-- [El proceso explicado con ejemplos](docs/explicado.md)
 - [Cierre de la minifase 1.1](docs/cierres/01-1.1-datos-y-viabilidad.md)
 
 ## Datos

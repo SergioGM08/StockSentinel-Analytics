@@ -36,7 +36,7 @@ python -m pytest tests           # tests de la previsión y la simulación
 
 ## Tests automáticos
 
-Con cada cambio, GitHub Actions ejecuta la limpieza, los tests de dbt y Python y las comparaciones con pandas sobre una [muestra pequeña](tests/datos/README.md) de los datos. Las cifras de este README salen siempre de los datos completos. Más detalle en la [metodología](docs/metodologia.md#15-tests-automáticos).
+Con cada cambio, GitHub Actions ejecuta la limpieza, los tests de dbt y Python y las comparaciones con pandas sobre una [muestra pequeña](tests/datos/README.md) de los datos. Si el cambio puede afectar a la limpieza, repite además las comprobaciones con los datos completos. Las cifras de este README salen siempre de los datos completos. Más detalle en la [metodología](docs/metodologia.md#15-tests-automáticos).
 
 ## Documentación
 

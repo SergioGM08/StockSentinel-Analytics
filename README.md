@@ -1,57 +1,339 @@
-# StockSentinel-Analytics
+# StockSentinel-Analytics · SQL, dbt, Python y LightGBM
+
+[Español](#español) · [English](#english)
 
 [![tests](https://github.com/SergioGM08/StockSentinel-Analytics/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/SergioGM08/StockSentinel-Analytics/actions/workflows/tests.yml)
+[![datos completos](https://github.com/SergioGM08/StockSentinel-Analytics/actions/workflows/datos-completos.yml/badge.svg?branch=main)](https://github.com/SergioGM08/StockSentinel-Analytics/actions/workflows/datos-completos.yml)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![dbt](https://img.shields.io/badge/dbt-1.12-FF694B?logo=dbt&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-2.0-FFF000?logo=duckdb&logoColor=black)
+![LightGBM](https://img.shields.io/badge/LightGBM-cuantiles-2E8B57)
+[![Licencia: PolyForm Noncommercial](https://img.shields.io/badge/licencia-PolyForm%20Noncommercial-6E40C9)](LICENSE.md)
 
-Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
+---
 
-**Estado:** minifase 1.5 terminada (tests automáticos en cada cambio). Siguiente: 1.6, los modelos de dbt en Databricks.
+## Español
 
-## Resultado hasta ahora
+**Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.** Limpieza y métricas en SQL con dbt, previsión y simulación del pedido en Python, y tests automáticos en GitHub.
 
-981 productos tienen venta regular y sirven para prever la demanda. El mínimo fijado para seguir era 200.
+> **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-Las 1.067.371 líneas del original están explicadas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
+**Estado:** cinco de siete minifases de la primera entrega terminadas. Siguiente: los modelos de dbt en Databricks ([hoja de ruta](#hoja-de-ruta)).
 
-Las métricas de ventas por semana y producto están en SQL y coinciden con el mismo cálculo en pandas. El 80 % del importe sale de 820 de los 3.810 productos vendidos en el año anterior a la prueba.
+### Resultados clave
 
-En 12 semanas que el modelo no había visto, el pedido basado en la previsión necesita un **21 % menos de stock** que la regla simple (media de 6 semanas más un colchón) y evita faltas en más semanas: 94,8 % frente a 93,7 %. El coste total es casi igual, porque cuando falla deja sin servir más unidades. El stock, el plazo de entrega y los costes son simulados ([supuestos](docs/metodologia.md#supuestos-del-pedido)).
+Datos reales de Online Retail II: 1.067.371 líneas de venta y 981 productos con venta regular. Las cifras de previsión y pedido son de 12 semanas que el modelo no vio al entrenar. **El stock, el plazo de entrega y los costes son simulados.**
 
-## Cómo repetirlo
+| | Resultado |
+|---|---|
+| **Datos explicados** | El 100 % de las líneas: 997.453 son demanda y cada una de las demás tiene un motivo de exclusión |
+| **Error de la previsión** | **53 %** (WAPE por producto y semana), frente al 58 % de la media de 6 semanas |
+| **Stock necesario** | **21 % menos** que la regla simple |
+| **Semanas sin faltas** | 94,8 %, frente al 93,7 % de la regla simple |
+| **Coste total** (almacenaje y margen perdido) | Casi igual: 64.170 £ frente a 63.107 £ |
 
-```bash
-pip install -r requirements.txt
-python src/descargar.py    # descarga los datos y elimina el identificador de cliente
-python src/viabilidad.py   # aplica los criterios y escribe resultados/viabilidad.json
-cd dbt && dbt build --profiles-dir . && cd ..   # limpieza, modelo en estrella y tests
-python src/comparar_dbt.py # comprueba que dbt y Python coinciden
-python src/comparar_metricas.py  # repite las métricas en pandas y las compara
-python src/elegir_ventana.py     # error de cada ventana de la venta media
-python src/comparar_reglas.py    # media reciente frente a ventas del año anterior
-python src/validar_modelos.py    # elige el modelo sin mirar la prueba
-python src/calibrar_pedido.py    # ajusta el pedido sin mirar la prueba
-python src/examen_final.py       # resultado en las 12 semanas de prueba
-python src/sensibilidad_plazo.py # qué cambia si el pedido tarda 4 semanas
-python -m pytest tests           # tests de la previsión y la simulación
+#### Qué significa para el negocio
+
+1. **Menos dinero parado, pero no un coste menor.** El stock medio baja de 256.000 £ a 201.000 £. Cuando el modelo falla, deja sin servir más unidades, y ese margen perdido compensa lo que ahorra en almacén.
+2. **Un 53 % de error por producto es alto, y buena parte es ruido.** En las semanas usadas para elegir el modelo, la mejor cifra fija por producto, escogida conociendo ya las ventas, fallaba un 58 %; el modelo, sin conocerlas, un 60 %.
+3. **Por eso no se pide lo previsto.** Se pide lo necesario para cubrir casi todas las semanas, con más colchón para los productos irregulares.
+
+![Stock medio frente a semanas sin faltas de cada política](docs/img/stock_servicio.png)
+
+El stock de cada curva se calcula con las ventas de la prueba ya conocidas. Solo los puntos grandes son un resultado que se habría podido obtener entonces.
+
+#### Un ejemplo
+
+«Lunch Bag Woodland», lunes 19 de septiembre de 2011:
+
+| | Hasta cuánto llenar | Hay | Se pide |
+|---|---|---|---|
+| Regla simple | 1.310 | 1.130 | 180 |
+| **Modelo** | **702** | **647** | **55** |
+
+En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
+
+### Qué añade a StockSentinel
+
+| | [StockSentinel](https://github.com/SergioGM08/StockSentinel) | StockSentinel-Analytics |
+|---|---|---|
+| **Datos** | Walmart (M5), 3 tiendas | Online Retail II, una tienda online, con nombres de producto y una licencia que permite publicarlos |
+| **Preparación** | Python | SQL con dbt y DuckDB, con el motivo de cada exclusión |
+| **Comprobación** | Tests de Python | 39 tests de datos, comparación de dbt con Python y ejecución automática en GitHub |
+| **Previsión** | Cuatro modelos comparados | Un LightGBM adaptado a menos historia |
+| **Presentación** | Informe en Power BI | Web con asistente (segunda entrega, pendiente) |
+
+Las cifras de los dos proyectos no se pueden comparar: cambian los datos, el periodo y los supuestos.
+
+### Cómo funciona
+
+```mermaid
+flowchart LR
+    A[Online Retail II] --> B[Limpieza<br/>dbt + DuckDB]
+    B --> C[Modelo en estrella<br/>y métricas]
+    C --> D[Previsión<br/>LightGBM]
+    D --> E[Pedido semanal<br/>y simulación]
+    B -.-> F[Exclusiones<br/>con su motivo]
 ```
 
-## Tests automáticos
+1. **Limpieza** (`dbt/`): repeticiones, cancelaciones, pedidos excepcionales y errores de registro. Cada regla es un archivo SQL.
+2. **Modelo en estrella y métricas** (`dbt/models/marts/`): una tabla de ventas con producto, fecha y país, y métricas por semana.
+3. **Previsión** (`src/prevision.py`): un único modelo aprende de los 981 productos a la vez.
+4. **Pedido** (`src/pedido.py`): cada lunes se pide hasta el nivel que las ventas de dos semanas solo superarían 5 de cada 100 veces.
 
-Con cada cambio, GitHub Actions ejecuta la limpieza, los tests de dbt y Python y las comparaciones con pandas sobre una [muestra pequeña](tests/datos/README.md) de los datos. Si el cambio puede afectar a la limpieza, repite además las comprobaciones con los datos completos. Las cifras de este README salen siempre de los datos completos. Más detalle en la [metodología](docs/metodologia.md#15-tests-automáticos).
+![Error de la previsión por semana](docs/img/prevision_error.png)
 
-## Documentación
+#### Cómo se ha medido
 
-- [Metodología y registro de decisiones](docs/metodologia.md)
-- [Criterios propios y supuestos](docs/metodologia.md#criterios-propios-y-supuestos)
-- [Cierre de la minifase 1.1](docs/cierres/01-1.1-datos-y-viabilidad.md)
-- [Cierre de la minifase 1.2](docs/cierres/02-1.2-dbt-y-limpieza.md)
-- [Cierre de la minifase 1.3](docs/cierres/03-1.3-metricas-y-calidad.md)
-- [Cierre de la minifase 1.4](docs/cierres/04-1.4-prevision-y-pedido.md)
-- [Cierre de la minifase 1.5](docs/cierres/05-1.5-tests-automaticos.md)
+- **Prueba cerrada:** el modelo y los ajustes del pedido se guardaron en el commit `7e5347e` antes de abrir las 12 semanas.
+- **Sin mirar al futuro:** un test cambia las ventas posteriores y comprueba que la previsión no se mueve.
+- **Doble cálculo:** la limpieza y las métricas se hacen en SQL y en Python, y deben coincidir.
 
-## Datos
+### Tests automáticos
 
-Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Este proyecto los limpia y adapta; el archivo original no se incluye en el repositorio, solo una muestra del 3 % sin identificador de cliente para los tests.
+| Cuándo | Qué se ejecuta |
+|---|---|
+| En cada cambio | dbt, tests y comparaciones con una [muestra del 3 %](tests/datos/README.md) |
+| Si cambia algo que puede afectar a la limpieza | dbt y las comparaciones con los datos completos |
 
-Los datos no traen stock, plazos de entrega ni costes de compra. Los que se usan son simulados.
+Se introdujeron siete errores a propósito: la muestra detectó 4 y los datos completos, los 7 ([detalle](docs/metodologia.md#15-tests-automáticos)).
 
-La primera versión del proyecto, con otros datos, está en [StockSentinel](https://github.com/SergioGM08/StockSentinel).
+### Supuestos
+
+| Supuesto | Valor |
+|---|---|
+| Coste de compra | 50 % del precio de venta |
+| Plazo de entrega | 1 semana, con una prueba aparte de 4 |
+| Mantener stock | 25 % de su coste al año |
+| Objetivo | Que no falte nada en el 95 % de las semanas con ventas |
+
+La fuente de cada uno, y qué pasa si es falso, está en la [metodología](docs/metodologia.md#supuestos-del-pedido).
+
+### Puesta en marcha (Windows)
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+### Ejecución
+
+Desde la raíz del proyecto, en este orden:
+
+```powershell
+python src/descargar.py           # descarga los datos y elimina el identificador de cliente
+python src/viabilidad.py          # aplica los criterios y escribe resultados/viabilidad.json
+cd dbt
+dbt build --profiles-dir .        # limpieza, modelo en estrella y tests de datos
+cd ..
+python src/comparar_dbt.py        # comprueba que dbt y Python coinciden
+python src/comparar_metricas.py   # repite las métricas en pandas y las compara
+python src/elegir_ventana.py      # error de cada ventana de la venta media
+python src/comparar_reglas.py     # media reciente frente a ventas del año anterior
+python src/validar_modelos.py     # elige el modelo sin mirar la prueba
+python src/calibrar_pedido.py     # ajusta el pedido sin mirar la prueba
+python src/examen_final.py        # resultado en las 12 semanas de prueba
+python src/sensibilidad_plazo.py  # qué cambia si el pedido tarda 4 semanas
+python src/graficos.py            # gráficos de docs/img/
+python -m pytest tests            # tests de la previsión y la simulación
+```
+
+### Estructura
+
+```
+.github/workflows/  # tests automáticos
+dbt/                # limpieza, modelo en estrella, métricas y tests de datos
+src/                # descarga, comprobaciones, previsión, pedido y gráficos
+tests/              # tests de Python y muestra de datos
+resultados/         # cifras y pedidos de la prueba
+docs/               # metodología, decisiones y cierre de cada minifase
+data/               # datos completos y base de datos (no se versiona)
+```
+
+### Hoja de ruta
+
+| Minifase | Estado |
+|---|---|
+| 1.1 Datos y viabilidad | ✅ [Cierre](docs/cierres/01-1.1-datos-y-viabilidad.md) |
+| 1.2 dbt y limpieza | ✅ [Cierre](docs/cierres/02-1.2-dbt-y-limpieza.md) |
+| 1.3 Métricas y calidad | ✅ [Cierre](docs/cierres/03-1.3-metricas-y-calidad.md) |
+| 1.4 Previsión y pedido | ✅ [Cierre](docs/cierres/04-1.4-prevision-y-pedido.md) |
+| 1.5 Tests automáticos | ✅ [Cierre](docs/cierres/05-1.5-tests-automaticos.md) |
+| 1.6 dbt en Databricks | Siguiente |
+| 1.7 Primera publicación | Pendiente |
+| Segunda entrega: web con el pedido, asistente y aviso semanal | Pendiente |
+
+### Documentación
+
+- [Metodología](docs/metodologia.md): reglas, fórmulas, resultados y limitaciones de cada paso
+- [Registro de decisiones](docs/metodologia.md#registro-de-decisiones): qué se eligió y por qué
+- [Criterios propios y supuestos](docs/metodologia.md#criterios-propios-y-supuestos) de la limpieza
+
+### Limitaciones
+
+- **Un solo otoño:** la prueba son 12 semanas de campaña y no representan un año entero.
+- **Ventas, no demanda:** si la tienda agotó un producto, los datos no lo dicen.
+- **Costes supuestos:** el resultado económico cambia si los reales son distintos.
+- **Pedidos excepcionales:** los de 500 unidades o más quedan fuera, salvo en productos que los reciben a menudo.
+
+### Datos
+
+Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Este proyecto los limpia y adapta. El archivo original no se incluye en el repositorio, solo una muestra del 3 % sin identificador de cliente para los tests.
+
+### Tecnologías
+
+Python 3.13 · SQL · dbt · DuckDB · pandas · LightGBM · pytest · GitHub Actions
+
+### Licencia
+
+Código disponible bajo la licencia [PolyForm Noncommercial 1.0.0](LICENSE.md): puedes verlo, probarlo y modificarlo para fines no comerciales (estudio, investigación, proyectos personales).
+
+**El uso comercial necesita una licencia aparte**, también si es para uso interno de una empresa o para dar servicio a un cliente. Si te interesa, contacta conmigo a través de mi [perfil de GitHub](https://github.com/SergioGM08).
+
+La licencia cubre el código y la documentación de este proyecto. Los datos de Online Retail II, incluida la muestra, siguen bajo CC BY 4.0, y las librerías de terceros conservan sus propias condiciones.
+
+---
+
+## English
+
+**What to order each week, how much and why, based on the real sales of an online shop.** Cleaning and metrics in SQL with dbt, forecasting and order simulation in Python, and automated tests on GitHub.
+
+> **An extension of [StockSentinel](https://github.com/SergioGM08/StockSentinel).** That project solved the forecast and the ordering policy, with a Power BI report. This one takes the same idea to a different dataset and adds the engineering side: SQL, dbt, data tests and automated runs.
+
+> Code, comments and detailed documentation are in Spanish.
+
+**Status:** five of the seven stages of the first release are done. Next: running the dbt models on Databricks ([roadmap](#roadmap)).
+
+### Key results
+
+Real data from Online Retail II: 1,067,371 sales lines and 981 products with regular sales. Forecast and order figures come from 12 weeks the model never saw during training. **Stock, lead time and costs are simulated.**
+
+| | Result |
+|---|---|
+| **Data accounted for** | 100% of lines: 997,453 are demand and every other line has a reason for exclusion |
+| **Forecast error** | **53%** (WAPE per product and week), against 58% for the 6-week average |
+| **Stock needed** | **21% less** than the simple rule |
+| **Weeks without stockouts** | 94.8%, against 93.7% for the simple rule |
+| **Total cost** (holding and lost margin) | Almost the same: £64,170 against £63,107 |
+
+#### What it means for the business
+
+1. **Less cash tied up, but not a lower cost.** Average stock falls from £256,000 to £201,000. When the model falls short, it leaves more units unserved, and that lost margin offsets the saving in holding costs.
+2. **A 53% error per product is high, and much of it is noise.** In the weeks used to choose the model, the best fixed figure per product, picked with sales already known, was off by 58%; the model, without knowing them, by 60%.
+3. **That is why the order is not the forecast.** It is what is needed to cover almost every week, with a larger buffer for irregular products.
+
+![Average stock against weeks without stockouts for each policy](docs/img/stock_servicio_en.png)
+
+The stock along each curve uses test sales that are already known. Only the large dots are results that could have been obtained at the time.
+
+#### An example
+
+"Lunch Bag Woodland", Monday 19 September 2011:
+
+| | Fill up to | In stock | Order |
+|---|---|---|---|
+| Simple rule | 1,310 | 1,130 | 180 |
+| **Model** | **702** | **647** | **55** |
+
+Neither method ran out of bags during the 12 weeks.
+
+### What it adds to StockSentinel
+
+| | [StockSentinel](https://github.com/SergioGM08/StockSentinel) | StockSentinel-Analytics |
+|---|---|---|
+| **Data** | Walmart (M5), 3 stores | Online Retail II, one online shop, with product names and a licence that allows publishing |
+| **Preparation** | Python | SQL with dbt and DuckDB, with a reason for every exclusion |
+| **Checks** | Python tests | 39 data tests, dbt compared with Python, and automated runs on GitHub |
+| **Forecast** | Four models compared | One LightGBM adapted to a shorter history |
+| **Presentation** | Power BI report | Web app with an assistant (second release, pending) |
+
+The figures of the two projects cannot be compared: the data, the period and the assumptions are different.
+
+### How it works
+
+```mermaid
+flowchart LR
+    A[Online Retail II] --> B[Cleaning<br/>dbt + DuckDB]
+    B --> C[Star schema<br/>and metrics]
+    C --> D[Forecast<br/>LightGBM]
+    D --> E[Weekly order<br/>and simulation]
+    B -.-> F[Exclusions<br/>with their reason]
+```
+
+1. **Cleaning** (`dbt/`): duplicates, cancellations, exceptional orders and recording errors. Each rule is one SQL file.
+2. **Star schema and metrics** (`dbt/models/marts/`): a sales table with product, date and country, and weekly metrics.
+3. **Forecast** (`src/prevision.py`): a single model learns from all 981 products at once.
+4. **Order** (`src/pedido.py`): every Monday, stock is filled up to the level that two weeks of sales would exceed only 5 times in 100.
+
+![Forecast error by week](docs/img/prevision_error_en.png)
+
+#### How it was measured
+
+- **Sealed test:** the model and the order settings were saved in commit `7e5347e` before opening the 12 weeks.
+- **No look-ahead:** a test changes later sales and checks that the forecast does not move.
+- **Calculated twice:** cleaning and metrics are done in SQL and in Python, and must match.
+
+### Automated tests
+
+| When | What runs |
+|---|---|
+| On every change | dbt, tests and comparisons on a [3% sample](tests/datos/README.md) |
+| When a change can affect the cleaning | dbt and the comparisons on the full data |
+
+Seven errors were introduced on purpose: the sample caught 4 and the full data caught all 7 ([details, in Spanish](docs/metodologia.md#15-tests-automáticos)).
+
+### Assumptions
+
+| Assumption | Value |
+|---|---|
+| Purchase cost | 50% of the sale price |
+| Lead time | 1 week, with a separate 4-week test |
+| Holding stock | 25% of its cost per year |
+| Target | Nothing runs out in 95% of the weeks with sales |
+
+The source of each one, and what happens if it is wrong, is in the [methodology](docs/metodologia.md#supuestos-del-pedido) (in Spanish).
+
+### Running it
+
+Requires Python 3.13. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order.
+
+### Roadmap
+
+| Stage | Status |
+|---|---|
+| 1.1 Data and feasibility | ✅ |
+| 1.2 dbt and cleaning | ✅ |
+| 1.3 Metrics and quality | ✅ |
+| 1.4 Forecast and order | ✅ |
+| 1.5 Automated tests | ✅ |
+| 1.6 dbt on Databricks | Next |
+| 1.7 First release | Pending |
+| Second release: web app with the order, assistant and weekly alert | Pending |
+
+### Limitations
+
+- **Only one autumn:** the test covers 12 peak-season weeks and does not represent a full year.
+- **Sales, not demand:** if the shop ran out of a product, the data does not say so.
+- **Assumed costs:** the financial result changes if the real ones are different.
+- **Exceptional orders:** those of 500 units or more are left out, except for products that receive them often.
+
+### Data
+
+Chen, D. (2012). *Online Retail II*. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+This project cleans and adapts the data. The original file is not included, only a 3% sample without customer identifiers for the tests.
+
+### Tech stack
+
+Python 3.13 · SQL · dbt · DuckDB · pandas · LightGBM · pytest · GitHub Actions
+
+### License
+
+Source available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): you can read, try and modify it for noncommercial purposes (study, research, personal projects).
+
+**Commercial use requires a separate license**, including internal use within a company or providing a service to a client. If you are interested, contact me through my [GitHub profile](https://github.com/SergioGM08).
+
+The license covers this project's code and documentation. The Online Retail II data, including the sample, remains under CC BY 4.0, and third-party libraries keep their own terms.

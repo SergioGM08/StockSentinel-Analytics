@@ -1,7 +1,7 @@
 -- Todas las líneas del original, cada una con un solo motivo de exclusión.
 -- Si el motivo está vacío, la línea es demanda.
 select
-    l.* exclude (motivo),
+    l.* {{ menos(['motivo']) }},
     coalesce(
         l.motivo,
         v.motivo,

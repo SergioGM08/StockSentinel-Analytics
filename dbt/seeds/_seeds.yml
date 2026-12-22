@@ -1,0 +1,7 @@
+version: 2
+
+seeds:
+  - name: huella_duckdb
+    description: Cifras de control de DuckDB con los datos completos. Las escribe src/preparar_databricks.py.
+    config:
+      column_types: {tabla: string, medida: string, valor: double}

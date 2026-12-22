@@ -13,10 +13,17 @@ recuento as (
     from ventas
     where fecha_hora > ultima_venta - interval {{ var('dias_nombre_reciente') }} day
     group by codigo_producto, descripcion
+),
+
+ordenados as (
+    select
+        *,
+        row_number() over (
+            partition by codigo_producto order by lineas desc, ultimo_uso desc, descripcion
+        ) as posicion
+    from recuento
 )
 
 select codigo_producto, descripcion as nombre
-from recuento
-qualify row_number() over (
-    partition by codigo_producto order by lineas desc, ultimo_uso desc, descripcion
-) = 1
+from ordenados
+where posicion = 1

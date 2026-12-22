@@ -522,6 +522,60 @@ Por eso hay una segunda ejecución, `.github/workflows/datos-completos.yml`. Se 
 - **No se repiten la previsión ni el examen final.** El error del modelo y el stock publicados salen de ejecutar los scripts a mano; aquí solo se verifica que el código funciona.
 - **Un error que cometan igual dbt y Python no se detecta** al compararlos.
 
+## 1.6 dbt en Databricks
+
+### Qué se ejecuta
+
+El mismo proyecto de dbt funciona en dos motores: DuckDB, que sigue siendo la base del proyecto, y Databricks Free Edition, que se lanza a mano como demostración. Los datos se suben una vez, como tabla de Databricks, y un trabajo (*job*) lee el código de este repositorio y ejecuta `dbt build`.
+
+| | DuckDB | Databricks |
+| --- | --- | --- |
+| Dónde | Ordenador propio y GitHub Actions | SQL warehouse 2X-Small, sin servidor |
+| Datos | Archivo Parquet local | Tabla Delta `workspace.default.ventas_originales` |
+| Cuándo | En cada cambio | A mano |
+
+### Qué SQL cambia
+
+La mayor parte se ha reescrito con funciones que entienden los dos motores. Lo que no tiene una forma común está en `dbt/macros/dialectos.sql`, y dbt elige la versión según el motor:
+
+| Para qué | DuckDB | Databricks |
+| --- | --- | --- |
+| Todas las columnas menos una | `* exclude (motivo)` | `* except (motivo)` |
+| Unir textos en orden | `string_agg(x, '\|' order by y)` | `listagg(x, '\|') within group (order by y)` |
+| Dejar un solo espacio | `regexp_replace(x, '\s+', ' ', 'g')` | `regexp_replace(x, r'\s+', ' ')` |
+| Convertir un texto en número de control | `'0x'` y `cast` | `conv(…, 16, 10)` |
+
+Tras los cambios, las 22 tablas que ya existían en DuckDB tienen el mismo contenido que antes, fila a fila y con los decimales redondeados a 6 cifras.
+
+### Cómo se comprueba que coinciden
+
+`huella_resultados` resume siete tablas finales y la de motivos por línea en 29 cifras de control:
+
+- **Filas** de cada tabla.
+- **Huella** de las columnas exactas (códigos, fechas, cantidades, motivos). Cada fila se convierte en un número con MD5 y se suman todos: $H = \sum_i h(\text{fila}_i)$. No depende del orden, y si cambia un valor cambia la suma, salvo una coincidencia muy improbable.
+- **Suma** de cada columna decimal (precios, importes, medias).
+
+Las cifras de DuckDB se guardan en `dbt/seeds/huella_duckdb.csv`. En Databricks, el test `coincide_con_duckdb` falla si una fila o una huella no es idéntica, o si una suma se desvía más de 0,01. GitHub comprueba con los datos completos que ese archivo está al día.
+
+### Resultado
+
+| Ejecución | Resultado |
+| --- | --- |
+| Spark 4.0 local, datos completos | 65 de 65 pasos correctos, incluidas las 29 cifras |
+| Spark 4.0 local, con el tope de D-5 cambiado a 600 | El test detecta la diferencia: 21 cifras distintas |
+| **Databricks Free Edition, datos completos** | **Terminado sin errores en 2 min 26 s, dentro de la cuota gratuita** |
+
+Los 65 pasos son 24 modelos, 1 archivo de cifras y 40 tests. `dbt build` termina con error si falla cualquiera, así que el resultado de Databricks incluye la comparación con DuckDB: 997.453 líneas de demanda y 981 productos regulares en ambos.
+
+![Ejecución terminada en Databricks](img/databricks_ejecucion.png)
+
+### Limitaciones
+
+- **No es una prueba de rendimiento.** Un millón de líneas cabe en un ordenador, y DuckDB tarda menos de 10 segundos. Aquí Databricks demuestra que el proyecto se puede llevar a la nube, no que haga falta.
+- **No se repite en cada cambio.** Un cambio de SQL que funcione en DuckDB podría fallar en Databricks hasta que se vuelva a lanzar.
+- **Es SQL sobre Spark, no PySpark.** La previsión y el pedido siguen en Python, fuera de Databricks.
+- **Depende de una cuenta gratuita,** que Databricks puede borrar si pasa mucho tiempo sin uso.
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -550,3 +604,6 @@ Por eso hay una segunda ejecución, `.github/workflows/datos-completos.yml`. Se 
 | D-22 | Pedir hasta el cuantil 0,95 de la venta de dos semanas; la regla simple usa un colchón del 180 % | Menor valor de cada método que llegó al objetivo antes de la prueba |
 | D-23 | Ejecutar los tests en GitHub con una muestra fija de 37 códigos, con su historia completa | Cubre todos los motivos de exclusión, no depende de otra web y ocupa 0,4 MB |
 | D-24 | Repetir la limpieza con los datos completos cuando cambia algo que puede afectarla | La muestra detectó 4 de 7 errores nuevos; los datos completos, los 7 |
+| D-25 | Mantener DuckDB como base y usar Databricks como segundo motor, lanzado a mano | Nada depende de la cuota ni de que la cuenta siga activa |
+| D-26 | Comparar los dos motores con 29 cifras de control dentro del propio `dbt build` | Detecta cambios en filas, textos e importes sin descargar las tablas |
+| D-27 | Ejecutar dbt dentro de Databricks, leyendo este repositorio público | No hace falta crear ni guardar ninguna clave |

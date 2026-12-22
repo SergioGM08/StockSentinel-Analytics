@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: uci
+    description: Online Retail II (Chen, 2012), sin identificador de cliente.
+    tables:
+      - name: ventas_originales
+        description: Archivo que genera src/descargar.py. Una fila por línea del original.
+        config:
+          external_location: "read_parquet('../data/ventas_originales.parquet', file_row_number=true)"

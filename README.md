@@ -2,11 +2,13 @@
 
 Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
 
-**Estado:** minifase 1.1 terminada (datos y viabilidad). Siguiente: 1.2, dbt y limpieza.
+**Estado:** minifase 1.2 terminada (dbt y limpieza). Siguiente: 1.3, métricas y calidad.
 
 ## Resultado hasta ahora
 
 981 productos tienen venta regular y sirven para prever la demanda. El mínimo fijado para seguir era 200.
+
+Las 1.067.371 líneas del original están explicadas: 997.463 son demanda y cada una de las demás tiene un motivo de exclusión. dbt y Python dan el mismo resultado.
 
 ## Cómo repetirlo
 
@@ -14,6 +16,8 @@ Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una
 pip install -r requirements.txt
 python src/descargar.py    # descarga los datos y elimina el identificador de cliente
 python src/viabilidad.py   # aplica los criterios y escribe resultados/viabilidad.json
+cd dbt && dbt build --profiles-dir . && cd ..   # limpieza, modelo en estrella y tests
+python src/comparar_dbt.py # comprueba que dbt y Python coinciden
 ```
 
 ## Documentación
@@ -21,6 +25,7 @@ python src/viabilidad.py   # aplica los criterios y escribe resultados/viabilida
 - [Metodología y registro de decisiones](docs/metodologia.md)
 - [Criterios propios y supuestos](docs/metodologia.md#criterios-propios-y-supuestos)
 - [Cierre de la minifase 1.1](docs/cierres/01-1.1-datos-y-viabilidad.md)
+- [Cierre de la minifase 1.2](docs/cierres/02-1.2-dbt-y-limpieza.md)
 
 ## Datos
 

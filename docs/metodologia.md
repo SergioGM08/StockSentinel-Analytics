@@ -13,11 +13,12 @@ Online Retail II (UCI): ventas de una tienda online británica del 1-12-2009 al 
 | Copias exactas | −11.812 |
 | Códigos que no son producto | −5.980 |
 | Cancelaciones | −17.914 |
+| Otro producto con el mismo código (D-12, añadido en la 1.2) | −2 |
 | Otras que no son venta (cantidad o precio no positivos) | −5.928 |
-| **Líneas de venta** | **1.003.214** |
+| **Líneas de venta** | **1.003.212** |
 | Ventas anuladas por una cancelación | −5.114 |
 | Líneas excepcionales de 500 unidades o más | −635 |
-| **Demanda** | **997.465** (9.987.514 unidades) |
+| **Demanda** | **997.463** (9.987.453 unidades) |
 
 ### Cancelaciones
 
@@ -87,7 +88,105 @@ Los datos no indican el motivo de una cancelación ni si un pedido grande volver
 - **Cancelaciones posteriores:** la limpieza usa información que se conoció después de la venta. Es válida para reconstruir la demanda histórica, pero no estaría disponible al decidir un pedido real.
 - **Copias exactas:** el 71 % son de 1 unidad, frente al 27 % en el resto. Algunas podrían ser ventas reales registradas una a una. Suman un 0,3 % de las unidades.
 - **Pedidos grandes:** el corte de 6 meses se eligió viendo también el periodo de prueba, así que no está validado con datos nuevos. Los demás productos con pedidos grandes pueden quedar subestimados.
-- **Códigos descartados:** el filtro deja fuera algunos productos reales `DCGS`, con muy pocas ventas. Se revisa en la 1.2.
+- **Códigos descartados:** el filtro deja fuera algunos productos reales `DCGS`, con muy pocas ventas. Se tratan en D-11.
+
+## 1.2 dbt y limpieza
+
+### Flujo
+
+Las reglas de la 1.1 se aplican en SQL con dbt y DuckDB. Cada paso es un archivo de `dbt/models`.
+
+| Capa | Qué hace |
+| --- | --- |
+| `staging` | Unifica nombres y formatos. No quita ninguna línea |
+| `intermediate` | Aplica cada regla por separado y anota el motivo de exclusión |
+| `marts` | Modelo en estrella, tabla de exclusiones y resumen de conciliación |
+
+El modelo en estrella tiene una tabla de hechos, `fct_ventas`, con una fila por línea de demanda, y tres dimensiones:
+
+| Tabla | Filas | Contenido |
+| --- | --- | --- |
+| `fct_ventas` | 997.463 | Factura, producto, fecha, país, cantidad, precio e importe |
+| `dim_producto` | 4.697 | Código, nombre, historia y si tiene venta regular |
+| `dim_fecha` | 742 | Calendario diario con semana, mes y tramo (historia, entrenamiento, prueba o incompleta) |
+| `dim_pais` | 43 | País, si es Reino Unido y si es un país concreto |
+
+La semana del 5-12-2011 (D-9) sigue en `fct_ventas` porque sus ventas son reales. `dim_fecha` la marca como `incompleta` para dejarla fuera del análisis semanal.
+
+### Conciliación con el original
+
+Cada línea recibe solo el primer motivo que cumple, en este orden:
+
+| Motivo | Criterio | Líneas | Unidades | Importe (£) |
+| --- | --- | --- | --- | --- |
+| Repetida entre hojas | D-1 | 22.523 | 166.648 | 377.488,45 |
+| Copia exacta | D-2 | 11.812 | 32.065 | 54.228,42 |
+| Código DCGS | D-11 | 157 | 219 | 1.154,72 |
+| Código que no es producto | D-3 | 5.823 | 10.116 | −71.887,20 |
+| Cancelación | No es una venta | 17.914 | −467.739 | −716.425,97 |
+| Otro producto con el mismo código | D-12 | 2 | 61 | 39.619,50 |
+| Cantidad o precio no positivos | No es una venta | 5.928 | −320.591 | 0,00 |
+| Factura cancelada entera | D-4 | 1.954 | 70.803 | 116.594,13 |
+| Cancelada en un día | D-4 | 2.416 | 180.166 | 305.501,10 |
+| Cancelación tardía y grande | D-4 | 744 | 130.521 | 93.329,01 |
+| Pedido grande excepcional | D-5 | 635 | 818.770 | 613.489,36 |
+| **Demanda** | | **997.463** | **9.987.453** | **18.474.159,05** |
+| **Original** | | **1.067.371** | **10.608.492** | **19.287.250,57** |
+
+Las cantidades negativas son cancelaciones y ajustes de almacén del original.
+
+### Emparejar ventas y cancelaciones en SQL
+
+Cada cancelación se une a la venta anterior más reciente que siga libre, igual que un paréntesis de cierre con el último abierto. Para una misma clave (producto, cantidad, país y precio), con las líneas ordenadas por fecha y $x_j = 1$ si la línea es venta o $-1$ si es cancelación:
+
+$$S_j = \sum_{k \le j} x_k, \qquad n_j = S_j - \min\Big(0, \min_{k \le j} S_k\Big)$$
+
+$n_j$ es el número de ventas que quedan abiertas. Una venta que sube al nivel $n$ se empareja con la siguiente cancelación que baja desde ese nivel. Así basta con funciones de ventana, sin recorrer las líneas una a una. La misma macro, `dbt/macros/emparejar.sql`, sirve para líneas sueltas y para facturas enteras.
+
+### Nombre del producto
+
+595 códigos de los 4.707 con ventas tienen más de una descripción, sin contar el 22502 (D-12).
+
+| Criterio | 85123A | 22197 |
+| --- | --- | --- |
+| Más usado en sus últimos 90 días con venta | White Hanging Heart T-Light Holder | Popcorn Holder |
+| Más usado en todo el periodo | White Hanging Heart T-Light Holder | Small Popcorn Holder |
+| Último registrado | Cream Hanging Heart T-Light Holder | Popcorn Holder |
+
+Se usa el primero (D-10). «Cream» aparece en 9 líneas de los dos últimos días, frente a 5.601 con «White». «Small Popcorn Holder» dejó de usarse en septiembre de 2011. Frente al más usado en todo el periodo cambian 86 nombres.
+
+### Códigos con más de un producto
+
+La lectura de todas las descripciones muestra que la tienda a veces reutiliza un código:
+
+| Código | Qué ocurre | Tratamiento |
+| --- | --- | --- |
+| 22502 | Cesta pequeña (5,95 £) y, en 2 líneas, cesta de 60 piezas (649,50 £) | Se excluyen las 2 líneas (D-12) |
+| 85144 | Mantequera (7,25 £) hasta diciembre de 2010 y quesera (1,95 £) desde enero de 2011 | Se mantiene junto: no tiene venta regular |
+| 84946 | «Tea Glass Etched» y «T-Light Glass», al mismo precio y simultáneos durante dos meses | Se trata como el mismo producto |
+
+Una de las 2 líneas del 22502 son 60 cestas a 649,50 £ (38.970 £), anuladas a los 3 minutos con el código manual `M`. El emparejamiento por producto no puede detectar ese tipo de anulación.
+
+Otros códigos cambian de color, estampado o tamaño dentro del mismo tipo de producto. Se cuentan como un solo producto en todo el periodo (D-13). El caso más importante es el 22191, un reloj de pared regular que pasa de verde agua a marfil en 2010.
+
+- **Supuesto:** la tienda repone el artículo con pequeñas diferencias y conserva el código, algo habitual en un comercio pequeño. Los datos no lo confirman.
+- **Qué pasa si es falso:** se mezclan las ventas de dos artículos con demanda distinta, y la previsión del nuevo parte de la historia del anterior.
+
+En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 22433 (regaderas), y 22829 y 22832 (estante y organizador de pared). También se cuentan por código.
+
+### Comprobaciones
+
+- **Tests de dbt:** 23. Uno verifica que cada línea del original está en ventas o en exclusiones, una sola vez y con la misma cantidad e importe.
+- **Comparación con Python:** `src/comparar_dbt.py` cruza las 1.067.371 líneas, las unidades de 195.635 pares producto-semana y los 981 productos regulares. No hay diferencias.
+- **Empates:** en 4 casos hay dos ventas idénticas en el mismo minuto, en facturas distintas, y solo se canceló una. SQL y Python eligen una factura diferente. Las unidades por producto y semana no cambian.
+
+### Limitaciones
+
+- **Códigos poco claros:** además de `DCGS`, quedan fuera como «código que no es producto» `SP1002` (una pizarra infantil) y `PADS` (rellenos de cojín a 0,001 £). Suman 19 líneas de venta.
+- **Anulaciones manuales:** una venta anulada con el código `M` no se empareja con su cancelación. Solo se ha corregido el caso del 22502.
+- **Precios anómalos:** quedan algunas ventas con un precio muy superior al habitual del producto. Afectan al importe, no a las unidades.
+- **Nombres repetidos:** algunos códigos distintos comparten nombre, como 10133 y 10134. El código es el identificador, no el nombre.
+- **Sin coste de compra:** los datos solo traen precio de venta.
 
 ## Registro de decisiones
 
@@ -102,3 +201,7 @@ Los datos no indican el motivo de una cancelación ni si un pedido grande volver
 | D-7 | Exigir 53 semanas de historia antes de la prueba | El modelo usa la misma semana del año anterior. |
 | D-8 | Prueba de 12 semanas, del 12-9-2011 al 4-12-2011 | Reparto 77/23 por fechas. |
 | D-9 | Excluir la semana del 5-12-2011 | Está incompleta: los datos acaban el viernes 9 |
+| D-10 | Nombre del producto: el más usado en sus últimos 90 días con venta | Da el nombre actual sin depender de unas pocas líneas finales |
+| D-11 | Excluir los productos de código `DCGS` con un motivo propio | Son productos reales, pero solo suman 124 líneas de venta (265 unidades y 1.154,72 £, menos del 0,01 % del importe) en 16 códigos, y ninguno llega a venta regular |
+| D-12 | Excluir las 2 líneas de la cesta de 60 piezas del código 22502 | Es otro producto, unas 100 veces más caro, y una de las líneas fue anulada |
+| D-13 | Contar como un solo producto los códigos que cambian de color, estampado o tamaño | Es el mismo tipo de artículo, repuesto con pequeñas diferencias |

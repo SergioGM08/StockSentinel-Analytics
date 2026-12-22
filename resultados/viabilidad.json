@@ -4,8 +4,9 @@
   "copias_exactas": 11812,
   "codigos_no_producto": 5980,
   "lineas_cancelacion": 17914,
+  "otro_producto_mismo_codigo": 2,
   "otras_no_venta": 5928,
-  "lineas_venta": 1003214,
+  "lineas_venta": 1003212,
   "ventas_anuladas": {
     "factura entera": {
       "lineas": 1954,
@@ -30,8 +31,8 @@
     "unidades": 818770
   },
   "demanda": {
-    "lineas": 997465,
-    "unidades": 9987514
+    "lineas": 997463,
+    "unidades": 9987453
   },
   "productos_regulares": 981,
   "porcentaje_importe_prueba": 46.3,

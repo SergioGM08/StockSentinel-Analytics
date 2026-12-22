@@ -1,0 +1,7 @@
+stocksentinel:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/stocksentinel.duckdb
+      threads: 4

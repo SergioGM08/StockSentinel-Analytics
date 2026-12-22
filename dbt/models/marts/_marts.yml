@@ -1,0 +1,77 @@
+version: 2
+
+models:
+  - name: fct_ventas
+    description: Tabla de hechos. Una fila por línea de demanda.
+    columns:
+      - name: linea_id
+        description: Posición de la línea en el archivo original, desde 0.
+        data_tests: [unique, not_null]
+      - name: codigo_producto
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_producto'), field: codigo_producto}
+      - name: fecha
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_fecha'), field: fecha}
+      - name: pais
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_pais'), field: pais}
+
+  - name: dim_producto
+    description: Un producto por código.
+    columns:
+      - name: codigo_producto
+        data_tests: [unique, not_null]
+      - name: nombre
+        description: Nombre más usado en los últimos 90 días con venta del producto (D-10).
+        data_tests: [not_null]
+      - name: es_regular
+        description: Cumple D-6 y D-7, medido antes del periodo de prueba.
+        data_tests: [not_null]
+
+  - name: dim_fecha
+    description: Calendario diario. Las semanas empiezan en lunes.
+    columns:
+      - name: fecha
+        data_tests: [unique, not_null]
+      - name: tramo
+        data_tests:
+          - accepted_values:
+              arguments: {values: [historia, entrenamiento, prueba, incompleta]}
+
+  - name: dim_pais
+    columns:
+      - name: pais
+        data_tests: [unique, not_null]
+
+  - name: exclusiones
+    description: Líneas del original que no son demanda, cada una con un solo motivo.
+    columns:
+      - name: linea_id
+        data_tests: [unique, not_null]
+      - name: motivo
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - repetida entre hojas
+                  - copia exacta
+                  - código DCGS
+                  - código que no es producto
+                  - cancelación
+                  - otro producto con el mismo código
+                  - cantidad o precio no positivos
+                  - factura cancelada entera
+                  - cancelada en un día
+                  - cancelación tardía y grande
+                  - pedido grande excepcional
+
+  - name: resumen_conciliacion
+    description: Líneas, unidades e importe del original repartidos entre demanda y motivos.

@@ -53,13 +53,26 @@ $$\frac{\#\{t \in [f_i, T] : y_{i,t} > 0\}}{T - f_i + 1} \ge 0{,}75 \quad\text{y
 
 El corte es por fechas, nunca al azar. Los ajustes del modelo se elegirán con validación de origen móvil dentro del entrenamiento, y la prueba se usará solo al final.
 
+### Criterios propios y supuestos
+
+Los datos no indican el motivo de una cancelación ni si un pedido grande volverá a ocurrir. Estas reglas son elecciones del proyecto, no hechos que vengan en los datos.
+
+| Criterio propio | Supuesto que hay detrás | Qué pasa si es falso |
+| --- | --- | --- |
+| Una cancelación en un día o menos es un error | Nadie recibe y devuelve un pedido tan rápido | Se pierde demanda real de clientes que se arrepintieron |
+| Una factura cancelada entera no es demanda | Es un error o un pedido anulado, no una devolución | Se pierde demanda que la tienda sí tuvo que servir |
+| Una cancelación tardía de al menos una semana normal es una corrección | Una devolución corriente es pequeña frente a la venta habitual | Se subestima la demanda de productos con devoluciones grandes |
+| Las demás cancelaciones son devoluciones | El producto salió del almacén y luego volvió | Se cuenta como demanda algún error pequeño |
+| Dos líneas idénticas son una copia | Una misma compra se registró dos veces | Se pierde hasta un 0,3 % de las unidades |
+| Una línea de 500 o más es excepcional (en revisión) | No se puede prever con dos años de datos | Se subestiman los productos con pedidos grandes habituales |
+
 ### Limitaciones
 
 - **Prueba en campaña:** cae en los meses de más ventas y no representa un año entero.
 - **Emparejar sin cliente:** ventas y cancelaciones se unen por producto, cantidad, país y precio. Alguna pareja puede ser casual.
 - **Cancelaciones posteriores:** la limpieza usa información que se conoció después de la venta. Es válida para reconstruir la demanda histórica, pero no estaría disponible al decidir un pedido real.
 - **Copias exactas:** el 71 % son de 1 unidad, frente al 27 % en el resto. Algunas podrían ser ventas reales registradas una a una. Suman un 0,3 % de las unidades.
-- **Pedidos grandes:** 570 líneas de 500 o más tienen datos un año después, y solo el 27 % se repite con ese producto en un margen de cuatro semanas. Con dos años no se puede estimar un pico anual fiable.
+- **Pedidos grandes (en revisión):** el 27 % de las líneas de 500 o más se repite un año después con ese producto, en un margen de cuatro semanas. Con otras separaciones, de 3 a 10 meses, sale entre el 23 % y el 26 %, así que no parece un pico anual. La repetición se concentra en productos con pedidos grandes habituales.
 - **Códigos descartados:** el filtro deja fuera algunos productos reales `DCGS`, con muy pocas ventas. Se revisa en la 1.2.
 
 ## Registro de decisiones
@@ -69,8 +82,8 @@ El corte es por fechas, nunca al azar. Los ajustes del modelo se elegirán con v
 | D-1 | Contar una sola vez el tramo que repiten las dos hojas | Las 22.523 líneas son idénticas en ambas |
 | D-2 | Quitar copias exactas y conservar una línea | Mismos valores en todas las columnas. Decidido por Sergio |
 | D-3 | Usar solo códigos de cinco cifras con letras opcionales | Excluye portes, ajustes, vales y pruebas |
-| D-4 | Anular ventas canceladas en un día, por factura entera o por cantidad de al menos una semana normal | Lo inmediato, decidido por Sergio. Lo tardío recoge su objeción de que las anulaciones grandes parecen correcciones; el umbral lo propuso Claude |
-| D-5 | Excluir líneas de 500 unidades o más | Pedidos excepcionales sin periodicidad suficiente. Decidido por Sergio |
+| D-4 | Anular ventas canceladas en un día, por factura entera o por cantidad de al menos una semana normal | Las anulaciones grandes parecen correcciones, no devoluciones. Decidido por Sergio |
+| D-5 | Excluir líneas de 500 unidades o más | Pedidos excepcionales. En revisión por la repetición observada en algunos productos |
 | D-6 | Venta regular: ventas en al menos el 75 % de las semanas desde la primera venta | Fijado antes de ver los datos. Decidido por Sergio |
 | D-7 | Exigir 53 semanas de historia antes de la prueba | El modelo usa la misma semana del año anterior. Propuesto por Claude |
 | D-8 | Prueba de 12 semanas, del 12-9-2011 al 4-12-2011 | Reparto 77/23 por fechas. Sergio pidió seguir el estándar; las fechas las fijó Claude |

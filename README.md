@@ -2,7 +2,7 @@
 
 Qué pedir cada semana, cuánto y por qué, a partir de las ventas reales de una tienda online.
 
-**Estado:** minifase 1.1 terminada (datos y viabilidad). Siguiente: 1.2, dbt y limpieza.
+**Estado:** minifase 1.1 (datos y viabilidad) en revisión. Siguiente: 1.2, dbt y limpieza.
 
 ## Resultado hasta ahora
 
@@ -19,6 +19,7 @@ python src/viabilidad.py   # aplica los criterios y escribe resultados/viabilida
 ## Documentación
 
 - [Metodología y registro de decisiones](docs/metodologia.md)
+- [Criterios propios y supuestos](docs/metodologia.md#criterios-propios-y-supuestos)
 - [El proceso explicado con ejemplos](docs/explicado.md)
 - [Cierre de la minifase 1.1](docs/cierres/01-1.1-datos-y-viabilidad.md)
 

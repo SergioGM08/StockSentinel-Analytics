@@ -10,11 +10,14 @@ def precio_referencia(ventas):
     return ventas.precio.iloc[-13:].mean()
 
 
-def curvas(ventas, lunes, precio):
+def curvas(ventas, lunes, precio, plazo=d.PLAZO, cuantiles=d.CUANTILES):
     demanda = ventas.unidades.loc[lunes]
-    familias = {"regla": d.niveles_regla(ventas, lunes), "modelo": d.niveles_modelo(ventas, lunes)}
+    familias = {
+        "regla": d.niveles_regla(ventas, lunes, plazo),
+        "modelo": d.niveles_modelo(ventas, lunes, cuantiles, plazo),
+    }
     return {
-        familia: {c: d.resumir(d.simular(demanda, s), precio) for c, s in niveles.items()}
+        familia: {c: d.resumir(d.simular(demanda, s, plazo), precio) for c, s in niveles.items()}
         for familia, niveles in familias.items()
     }
 

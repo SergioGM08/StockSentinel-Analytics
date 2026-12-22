@@ -10,7 +10,6 @@ import numpy as np
 import prevision as p
 
 PLAZO = 1  # semanas que tarda en llegar un pedido
-SEMANAS_CUBIERTAS = PLAZO + 1  # hasta que llegue el pedido siguiente
 COSTE = 0.50  # coste de compra, en proporción al precio de venta
 MANTENER_ANIO = 0.25  # tener 1 £ de stock durante un año cuesta 0,25 £
 SERVICIO = 0.95  # semanas con ventas en las que no debe faltar nada
@@ -22,18 +21,18 @@ COLCHON_ELEGIDO = 1.8
 CUANTIL_ELEGIDO = 0.95
 
 
-def niveles_regla(ventas, lunes):
-    """Regla simple: media de 6 semanas para el plazo, más un colchón igual para todos."""
-    media = p.media_previa(ventas.unidades, p.SEMANAS_MEDIA).loc[lunes] * SEMANAS_CUBIERTAS
+def niveles_regla(ventas, lunes, plazo=PLAZO):
+    """Regla simple: media de 6 semanas hasta que llegue el pedido siguiente, más un colchón."""
+    media = p.media_previa(ventas.unidades, p.SEMANAS_MEDIA).loc[lunes] * (plazo + 1)
     return {c: media * (1 + c) for c in COLCHONES}
 
 
-def niveles_modelo(ventas, lunes, cuantiles=CUANTILES):
+def niveles_modelo(ventas, lunes, cuantiles=CUANTILES, plazo=PLAZO):
     """El modelo prevé directamente las ventas que solo se superan en (1 - cuantil) de los casos."""
-    return {q: p.prever(ventas, SEMANAS_CUBIERTAS, lunes, cuantil=q) for q in cuantiles}
+    return {q: p.prever(ventas, plazo + 1, lunes, cuantil=q) for q in cuantiles}
 
 
-def simular(demanda, niveles):
+def simular(demanda, niveles, plazo=PLAZO):
     """Simula todas las semanas. Se empieza con el stock del primer nivel objetivo.
 
     demanda y niveles: matrices [semana, producto]. Devuelve un diccionario de matrices iguales.
@@ -41,14 +40,14 @@ def simular(demanda, niveles):
     demanda = np.asarray(demanda, float)
     objetivo = np.ceil(np.asarray(niveles, float) - 1e-9)
     n, k = demanda.shape
-    en_camino = np.zeros((n + PLAZO, k))
+    en_camino = np.zeros((n + plazo, k))
     stock = objetivo[0].copy()
     salida = {c: np.zeros((n, k)) for c in ["disponible", "en_camino", "pedido", "perdidas", "medio"]}
     for t in range(n):
         stock = stock + en_camino[t]
         pendiente = en_camino[t + 1 :].sum(axis=0)
         pedido = np.maximum(0, objetivo[t] - stock - pendiente)
-        en_camino[t + PLAZO] += pedido
+        en_camino[t + plazo] += pedido
         servido = np.minimum(stock, demanda[t])
         # Con ventas repartidas por igual en la semana, el stock baja en línea recta hasta agotarse.
         duracion = np.divide(servido, demanda[t], out=np.ones(k), where=demanda[t] > 0)

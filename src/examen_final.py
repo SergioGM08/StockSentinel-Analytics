@@ -42,7 +42,7 @@ def tabla_pedidos(ventas, lunes, precio):
     demanda = ventas.unidades.loc[lunes]
     regla = d.niveles_regla(ventas, lunes)[d.COLCHON_ELEGIDO]
     modelo = d.niveles_modelo(ventas, lunes, [d.CUANTIL_ELEGIDO])[d.CUANTIL_ELEGIDO]
-    prevision = p.prever(ventas, d.SEMANAS_CUBIERTAS, lunes)
+    prevision = p.prever(ventas, d.PLAZO + 1, lunes)
     columnas = {"ventas_reales": demanda, "prevision_2_semanas": prevision.round(1)}
     for nombre, niveles in {"modelo": modelo, "regla": regla}.items():
         sim = d.simular(demanda, niveles)
@@ -50,6 +50,7 @@ def tabla_pedidos(ventas, lunes, precio):
             columnas[f"{dato}_{nombre}"] = pd.DataFrame(sim[dato], demanda.index, demanda.columns)
     tabla = pd.concat({c: t.stack() for c, t in columnas.items()}, axis=1).reset_index()
     tabla.columns = ["semana", "codigo_producto", *columnas]
+    tabla.insert(2, "nombre", tabla.codigo_producto.map(ventas.nombres))
     tabla["precio"] = tabla.codigo_producto.map(precio).round(4)
     tabla["coste_unitario"] = (tabla.precio * d.COSTE).round(4)
     enteras = [c for c in tabla if c.split("_")[0] in {"objetivo", "disponible", "pedido", "perdidas"}]

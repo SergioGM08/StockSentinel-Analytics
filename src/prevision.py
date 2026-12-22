@@ -27,6 +27,7 @@ class Ventas:
     facturas: pd.DataFrame
     precio: pd.DataFrame
     navidad: np.ndarray
+    nombres: pd.Series | None = None
 
 
 def cargar(hasta):
@@ -52,7 +53,7 @@ def cargar(hasta):
     }
     precio = (tablas["importe"] / tablas["unidades"].where(tablas["unidades"] > 0)).ffill()
     navidad = nombres.reindex(precio.columns).str.contains("christmas|xmas", case=False)
-    return Ventas(tablas["unidades"], tablas["facturas"], precio, navidad.to_numpy(float))
+    return Ventas(tablas["unidades"], tablas["facturas"], precio, navidad.to_numpy(float), nombres)
 
 
 def media_previa(tabla, n):

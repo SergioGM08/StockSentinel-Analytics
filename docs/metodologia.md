@@ -167,7 +167,12 @@ La lectura de todas las descripciones muestra que la tienda a veces reutiliza un
 
 Una de las 2 líneas del 22502 son 60 cestas a 649,50 £ (38.970 £), anuladas a los 3 minutos con el código manual `M`. El emparejamiento por producto no puede detectar ese tipo de anulación.
 
-Otros códigos cambian de color, estampado o tamaño dentro del mismo tipo de producto. Se tratan como el mismo. El caso más importante es el 22191, un reloj de pared regular que pasa de verde agua a marfil en 2010.
+Otros códigos cambian de color, estampado o tamaño dentro del mismo tipo de producto. Se cuentan como un solo producto en todo el periodo (D-13). El caso más importante es el 22191, un reloj de pared regular que pasa de verde agua a marfil en 2010.
+
+- **Supuesto:** la tienda repone el artículo con pequeñas diferencias y conserva el código, algo habitual en un comercio pequeño. Los datos no lo confirman.
+- **Qué pasa si es falso:** se mezclan las ventas de dos artículos con demanda distinta, y la previsión del nuevo parte de la historia del anterior.
+
+En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 22433 (regaderas), y 22829 y 22832 (estante y organizador de pared). También se cuentan por código.
 
 ### Comprobaciones
 
@@ -199,3 +204,4 @@ Otros códigos cambian de color, estampado o tamaño dentro del mismo tipo de pr
 | D-10 | Nombre del producto: el más usado en sus últimos 90 días con venta | Da el nombre actual sin depender de unas pocas líneas finales |
 | D-11 | Excluir los productos de código `DCGS` con un motivo propio | Son productos reales, pero solo 124 líneas de venta (265 unidades) en 16 códigos, y ninguno llega a venta regular |
 | D-12 | Excluir las 2 líneas de la cesta de 60 piezas del código 22502 | Es otro producto, unas 100 veces más caro, y una de las líneas fue anulada |
+| D-13 | Contar como un solo producto los códigos que cambian de color, estampado o tamaño | Es el mismo tipo de artículo, repuesto con pequeñas diferencias |

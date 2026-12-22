@@ -202,6 +202,6 @@ En 15 líneas, dos parejas de códigos tienen los nombres cruzados: 22432 y 2243
 | D-8 | Prueba de 12 semanas, del 12-9-2011 al 4-12-2011 | Reparto 77/23 por fechas. |
 | D-9 | Excluir la semana del 5-12-2011 | Está incompleta: los datos acaban el viernes 9 |
 | D-10 | Nombre del producto: el más usado en sus últimos 90 días con venta | Da el nombre actual sin depender de unas pocas líneas finales |
-| D-11 | Excluir los productos de código `DCGS` con un motivo propio | Son productos reales, pero solo 124 líneas de venta (265 unidades) en 16 códigos, y ninguno llega a venta regular |
+| D-11 | Excluir los productos de código `DCGS` con un motivo propio | Son productos reales, pero solo suman 124 líneas de venta (265 unidades y 1.154,72 £, menos del 0,01 % del importe) en 16 códigos, y ninguno llega a venta regular |
 | D-12 | Excluir las 2 líneas de la cesta de 60 piezas del código 22502 | Es otro producto, unas 100 veces más caro, y una de las líneas fue anulada |
 | D-13 | Contar como un solo producto los códigos que cambian de color, estampado o tamaño | Es el mismo tipo de artículo, repuesto con pequeñas diferencias |

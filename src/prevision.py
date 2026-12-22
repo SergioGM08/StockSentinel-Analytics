@@ -172,4 +172,6 @@ def prever(ventas, horizonte, lunes, cuantil=0.5, cada=4, columnas=None, **cambi
 
 def wape(real, prevision):
     """Unidades de desvío por cada unidad vendida."""
+    if prevision.isna().any().any() or real.isna().any().any():
+        raise ValueError("Hay casos sin previsión o sin venta: contarían como aciertos")
     return (real - prevision).abs().sum().sum() / real.sum().sum()

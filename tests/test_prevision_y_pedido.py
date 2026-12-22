@@ -47,6 +47,13 @@ def test_las_semanas_de_cierre_no_cuentan_en_la_media(ventas):
     np.testing.assert_allclose(media, esperado)
 
 
+def test_wape_no_admite_casos_sin_prevision():
+    real = pd.DataFrame({"a": [10.0, 10.0]})
+    assert p.wape(real, pd.DataFrame({"a": [8.0, 11.0]})) == pytest.approx(0.15)
+    with pytest.raises(ValueError):
+        p.wape(real, pd.DataFrame({"a": [8.0, np.nan]}))
+
+
 def test_simulacion_a_mano():
     # Objetivo 10. Semana 1: vende 4 y quedan 6. Semana 2: pide 4, vende 8 y pierde 2.
     # Semana 3: llegan 4 y pide 6.

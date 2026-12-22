@@ -352,7 +352,7 @@ Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por 
 | Media de 6 semanas | 67,5 % | −0,6 % |
 | Media de 6 × 0,8 | 63,6 % | −20,5 % |
 | Media de 6 × subida de la tienda hace un año | 70,7 % | +6,3 % |
-| Media de 6 × raíz de la subida del producto hace un año | 62,4 % | −10,4 % |
+| Media de 6 × raíz de la subida del producto hace un año | 69,9 % | −0,1 % |
 | **LightGBM** | **60,1 %** | −24,7 % |
 | LightGBM sin variables del año anterior | 60,3 % | −26,7 % |
 | LightGBM con el doble de árboles y de hojas | 60,2 % | −22,5 % |
@@ -360,6 +360,20 @@ Se entrena con la pérdida cuantílica, que para el cuantil $q$ castiga $q$ por 
 - **Parte de la mejora no viene del modelo.** Multiplicar la media por 0,8 ya baja el error, porque las ventas tienen picos y el error absoluto se minimiza en la mediana, que está por debajo de la media. El modelo mejora también esa regla.
 - **El año anterior aporta muy poco** en estas semanas (0,2 puntos). Se mantiene porque aquí no hay otoño, que es cuando más podría ayudar.
 - **Un modelo más grande no mejora**, así que se usa el pequeño.
+
+### Cuánto margen de mejora queda
+
+En esas mismas 26 semanas, la mejor cifra fija por producto, elegida conociendo ya las ventas, falla un 57,6 %. El modelo, sin conocerlas, falla un 60,1 %. No es un límite teórico, pero indica que gran parte del error son saltos de una semana a otra.
+
+También se probó, sin mejora, la media de tres modelos (60,1 %) y mezclar el modelo con la regla del año anterior (63,3 % a partes iguales). El error depende mucho del volumen:
+
+| Productos, por ventas | Mediana de unidades por semana | Error |
+| --- | --- | --- |
+| Tercio que menos vende | 7 | 82,4 % |
+| Tercio central | 26 | 72,2 % |
+| Tercio que más vende | 84 | 56,4 % |
+
+Una mejora grande necesitaría información que estos datos no traen: promociones, visitas a la web, pedidos ya comprometidos o más años de historia. Si se prueban cambios, deben elegirse con estas 26 semanas; la prueba ya se ha abierto y no sirve para elegir.
 
 ### Examen final de la previsión
 
@@ -383,7 +397,7 @@ Los datos solo traen ventas. **El stock, el plazo y los costes son simulados.**
 | Coste de compra | 50 % del precio de venta | Las tiendas de regalos australianas gastan en mercancía entre el 44 % y el 56 % de lo que facturan ([ATO, 2023-24](https://www.ato.gov.au/Business/Small-business-benchmarks/In-detail/Gift-stores/)). No es un dato británico ni de 2011, y esta tienda también vende a mayoristas, con lo que su coste podría ser mayor |
 | Plazo de entrega | 1 semana | Mayoristas británicos con existencias: [2 o 3 días](https://widdop.co.uk/more-info/faq) y [de 1 a 7 días laborables](https://www.gainsboroughgiftware.com/site/delivery). Son plazos actuales. No vale si la tienda importa: [30 a 60 días de fabricación y 25 a 35 de barco](https://www.epicsourcing.co.uk/epic-guides/sourcing-homeware-from-china-vietnam-uk-guide-2026) |
 | Objetivo de servicio | 95 % de las semanas con ventas, sin que falte nada | Elección de negocio, tomada de la versión 1 |
-| Mantener stock | 25 % de su coste al año | Tomado de la versión 1, sin fuente propia. Solo afecta al coste total |
+| Mantener stock | 25 % de su coste al año | Convención del sector: [entre el 20 % y el 30 %](https://www.netsuite.com/portal/resource/articles/inventory-management/inventory-carrying-costs.shtml), sumando capital, almacén, seguros y productos que se estropean o pasan de moda. No es un dato de esta tienda. Solo afecta al coste total |
 | Venta no servida | Se pierde, y cuesta el margen | Tomado de la versión 1 |
 
 ### Política de pedido

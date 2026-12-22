@@ -16,6 +16,7 @@ def comparar(ventas, horizonte):
     real = p.ventas_siguientes(ventas.unidades, horizonte).loc[lunes]
     media = p.media_previa(ventas.unidades, p.SEMANAS_MEDIA).loc[lunes] * horizonte
     subida, subida_tienda = p.subida_anterior(ventas.unidades, horizonte)
+    subida = subida.fillna(1)  # sin datos del año anterior, la media se queda como está
     columnas = p.variables(ventas, horizonte)[0].columns
     previsiones = {
         "Media de 6 semanas": media,

@@ -310,7 +310,7 @@ Los cortes del 80 % y el 95 % son la convención habitual, no salen de los datos
 
 ### Comprobaciones
 
-- **Tests de dbt:** 39. Los nuevos comprueban que las métricas suman lo mismo que las ventas, que ningún producto se repite en una semana, que los 981 regulares tienen métricas que no quedan cantidades ni precios imposibles y que cada pedido en dos líneas se une una sola vez.
+- **Tests de dbt:** 39. Los nuevos comprueban que las métricas suman lo mismo que las ventas, que ningún producto se repite en una semana, que los 981 regulares tienen métricas, que no quedan cantidades ni precios imposibles y que cada pedido en dos líneas se une una sola vez.
 - **Comparación con pandas:** `src/comparar_metricas.py` repite las tres tablas a partir del archivo original. Coinciden todas las filas y columnas, con una tolerancia de una millonésima.
 
 ### Limitaciones

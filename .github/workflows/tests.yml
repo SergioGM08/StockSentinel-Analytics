@@ -55,4 +55,4 @@ jobs:
       - name: Instalar las dependencias de la web
         run: pip install -r app/requirements.txt pytest==9.1.1
       - name: Tests de la web y las consultas
-        run: python -m pytest tests/test_app.py tests/test_consultas.py
+        run: python -m pytest tests/test_app.py tests/test_panel.py tests/test_consultas.py

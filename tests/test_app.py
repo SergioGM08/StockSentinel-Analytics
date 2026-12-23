@@ -28,22 +28,26 @@ def web():
 
 
 def cifras(at):
-    return [m.value for m in at.metric]
+    """Las cuatro del resumen; detrás van las de la pestaña de lo que sobra."""
+    return [m.value for m in at.metric][:4]
+
+
+def avisos(at):
+    return [nombre.split()[0] for nombre in at.dataframe[0].value["nombre"]]
 
 
 def test_se_abre_en_espanol_en_la_ultima_semana_y_con_los_urgentes(web):
     assert web.title[0].value == "Pedido de la semana"
     assert cifras(web) == ["72.441 £", "68.363", "603", "12"]
     assert web.selectbox(key="semana").value.strftime("%Y-%m-%d") == "2011-11-28"
-    assert set(web.dataframe[0].value["aviso"]) == {"🔴 Urgente"} and len(web.dataframe[0].value) == 12
+    assert avisos(web) == ["🔴"] * 12
     assert len(web.dataframe[1].value) == 603
     assert web.info[0].value == c.SIMULADO
 
 
 def test_el_interruptor_anade_los_que_estan_en_riesgo(web):
     web.segmented_control(key="ver").set_value("en riesgo").run()
-    avisos = web.dataframe[0].value["aviso"].tolist()
-    assert avisos == ["🔴 Urgente"] * 12 + ["🟠 En riesgo"] * 31
+    assert avisos(web) == ["🔴"] * 12 + ["🟠"] * 31
     assert cifras(web)[3] == "12"
     textos = " ".join(m.value for m in web.markdown)
     assert all(significado in textos for significado in c.SIGNIFICADO.values())
@@ -59,7 +63,8 @@ def test_en_ingles_cambian_los_textos_y_no_los_datos(web):
     assert web.title[0].value == "This week's order"
     # Se conservan la semana y el interruptor.
     assert web.dataframe[1].value.equals(antes)
-    assert set(web.dataframe[0].value["aviso"]) == {"🔴 Urgent", "🟠 At risk"}
+    assert set(avisos(web)) == {"🔴", "🟠"}
+    assert any("🟠 At risk" in m.value for m in web.markdown)
     web.selectbox(key="semana").select_index(0).run()
     assert cifras(web) == ["£72,441", "68,363", "603", "12"]
     assert web.dataframe[1].value["nombre"].tolist() == nombres
@@ -130,3 +135,42 @@ def test_una_semana_que_no_existe_en_la_direccion_abre_la_ultima():
     at.query_params["semana"] = "2011-09-12"
     at.run()
     assert not at.exception and cifras(at)[2] == "603"
+
+
+def test_filtros_del_pedido(web, tienda):
+    esperado = {"aviso": 43, "caros": 54, "cambian": 50, "todo": 603}
+    for filtro, productos in esperado.items():
+        web.segmented_control(key="filtro-True").set_value(filtro).run()
+        assert not web.exception
+        assert len(web.dataframe[1].value) == productos
+    # El primer lunes con pedido no se puede comparar con el anterior.
+    web.selectbox(key="semana").set_value(tienda.semanas[1]).run()
+    assert not web.exception
+    assert "cambian" not in web.segmented_control(key="filtro-False").options
+    assert "pedido_anterior" not in web.dataframe[1].value
+    assert not web.metric[0].delta
+
+
+def test_probar_otra_cantidad_no_cambia_el_pedido(web, tienda):
+    web.selectbox(key="buscar").set_value("22086").run()
+    assert web.slider[0].value == 1903
+    antes = web.dataframe[1].value
+    web.selectbox(key="buscar").set_value("22086")
+    web.slider[0].set_value(1400).run()
+    assert not web.exception
+    textos = " ".join(m.value for m in web.markdown)
+    assert "entre el 80 % y el 90 %" in textos and "2.259,74 £" in textos
+    assert web.dataframe[1].value.equals(antes)
+
+
+@pytest.mark.parametrize(
+    "original, ingles",
+    [
+        ("95 % o más", "95% or more"),
+        ("menos del 50 %", "less than 50%"),
+        ("entre el 80 % y el 90 %", "between 80% and 90%"),
+    ],
+)
+def test_probabilidad_en_ingles(original, ingles):
+    assert i18n.probabilidad("en", original) == ingles
+    assert i18n.probabilidad("es", original) == original

@@ -742,16 +742,52 @@ Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor po
 
 ### Qué enseña
 
-`app/app.py` muestra lo que devuelven `ver_pedido` y `explicar_pedido`, sin calcular ninguna cifra por su cuenta. Así, la web y el asistente no pueden dar números distintos.
+`app/app.py` solo muestra cifras, no calcula ninguna. El pedido, la explicación, la prueba con otra cantidad y lo que sobra salen de las consultas (2.1), así que la web y el asistente no pueden dar números distintos. `app/panel.py` añade lo que el asistente no usa: las ventas anteriores, los filtros, la comparación con la semana anterior y el balance.
 
 | Parte | Contenido |
 | --- | --- |
-| Resumen | Coste, unidades, productos que pedir y productos urgentes |
+| Resumen | Coste, unidades, productos que pedir y productos urgentes, con la diferencia respecto a la semana anterior |
 | Qué se puede agotar | Los urgentes; el interruptor añade los que están en riesgo (D-30), cada uno con su marca |
 | Qué hay que pedir | Todos los productos con pedido, de más a menos coste, y la descarga para Excel |
-| Por qué se pide | Al pulsar o buscar un producto: previsión + colchón − stock = pedido |
+| Por qué se pide | Al pulsar o buscar un producto: sus ventas de 12 semanas, la cuenta (previsión + extra − stock = pedido) y qué pasa si se pide otra cantidad |
+| Lo que sobra | Productos con más stock del que busca el modelo (D-32) |
+| ¿Acierta? | Avisos, previsión y pedido, comparados con lo que pasó después |
+
+La web llama «extra» al colchón y «queremos tener» al nivel objetivo, para que se entienda sin conocer el método.
 
 Se abre en la última semana de la prueba (D-33). El aviso de que es una simulación está siempre arriba, y el de que el pedido de un producto suelto puede variar, bajo la tabla y en cada explicación.
+
+### Qué revisar primero
+
+El pedido del 28-11-2011 tiene 603 productos. Tres filtros lo acortan:
+
+| Filtro | Qué enseña | 28-11-2011 |
+| --- | --- | --- |
+| Con aviso | Los urgentes y los que están en riesgo | 43 |
+| Los más caros | Los de más coste, hasta sumar la mitad del pedido | 54 |
+| Los que más cambian | Los 50 cuyo coste más cambia respecto al lunes anterior, también los que dejan de pedirse | 50 |
+
+La primera semana que se ofrece, la del 19-9-2011, no tiene comparación: la anterior empieza con el almacén lleno y no pide nada.
+
+### Si acierta o no
+
+Compara lo que decía la web cada lunes con lo que pasó después, en las 11 semanas que ofrece:
+
+| Aviso del lunes | Veces | Se agotó | De cada 100 |
+| --- | --- | --- | --- |
+| Urgente | 180 | 136 | 76 |
+| En riesgo | 219 | 82 | 37 |
+| Sin aviso | 10.392 | 288 | 3 |
+
+- **De las 506 faltas, 288 fueron de productos sin aviso.** Los avisos aciertan a menudo, pero no lo ven todo.
+- **Se vendió un 35 % más de lo previsto** en total. La previsión central se queda corta (1.4); por eso el pedido lleva un extra.
+- **Frente a la regla simple** se enseñan las cifras publicadas, de 12 semanas porque cuentan también la primera.
+
+Es la única parte de la web que usa ventas posteriores al lunes elegido.
+
+### Que responda sin recargar la página
+
+Cada bloque es un `st.fragment`: al tocar un filtro solo se rehace ese bloque. Se comprobó en un navegador contando qué bloques se ejecutan con cada clic. La página entera se rehace al cambiar de semana o de idioma.
 
 ### Idiomas
 
@@ -765,7 +801,7 @@ La web escribe en la misma clave interna que usa el menú de Streamlit. Si una v
 
 ### Publicación
 
-- **Solo lee `resultados/`**, que está en el repositorio. No necesita claves ni base de datos.
+- **Solo lee `resultados/`**, que está en el repositorio. No necesita claves ni base de datos. Las ventas del gráfico están en `historial_ventas.parquet` (53 KB), que escribe `src/exportar_historial.py` tras comprobar que coinciden con las de la simulación.
 - **Dependencias aparte**, en `app/requirements.txt`, para no instalar dbt ni LightGBM. Streamlit 1.69 no admite pyarrow 27, así que la web usa la 26.
 - **GitHub la prueba con esas dependencias**, en una tarea distinta de la del análisis.
 
@@ -773,12 +809,15 @@ La web escribe en la misma clave interna que usa el menú de Streamlit. Si una v
 
 - **Todas las semanas, en los dos idiomas:** el resumen coincide con las consultas.
 - **La cuenta de la explicación** cuadra en las 11.772 filas de la prueba.
+- **Sin mirar al futuro:** un test cambia las ventas de una semana y las siguientes, y ni el gráfico ni el pedido de esa semana cambian.
 - **Cambiar de idioma** no cambia los datos ni pierde la semana y el interruptor elegidos.
 - **En un navegador**, con tamaño de ordenador y de móvil, y en modo oscuro y claro.
 
 ### Limitaciones
 
-- **Tablas en el móvil:** hay que deslizarlas para ver todas las columnas.
+- **Tablas en el móvil:** se ven el producto y las cantidades principales; el resto de columnas, deslizando.
+- **Al cambiar de idioma o de modo** se vuelve a la primera pestaña.
+- **Productos de Navidad:** la última semana es del 28 de noviembre. El pedido solo mira las dos semanas siguientes y no tiene en cuenta que lo que sobre después de las fiestas será difícil de vender.
 - **Se duerme** tras 12 horas sin visitas, por el plan gratuito de Streamlit. Quien entre después la despierta con un botón.
 
 ## Registro de decisiones

@@ -98,11 +98,17 @@ flowchart LR
 3. **Previsión** (`src/prevision.py`): un único modelo aprende de los 981 productos a la vez.
 4. **Pedido** (`src/pedido.py`): cada lunes se pide hasta el nivel que las ventas de dos semanas solo superarían 5 de cada 100 veces.
 5. **Consultas** (`app/consultas.py`): seis funciones que responden a preguntas como «¿qué pasa si pido la mitad?». El asistente elegirá una y explicará el resultado, sin calcular nada por su cuenta ([detalle](docs/metodologia.md#21-consultas-del-asistente)).
-6. **Web** (`app/app.py`): enseña lo que devuelven las consultas, en español o en inglés.
+6. **Web** (`app/app.py`): enseña el pedido, lo que sobra y si la previsión acertó, en español o en inglés.
 
 ### La web
 
-Se abre en la última semana de la prueba y enseña lo que cuesta el pedido, qué se puede agotar antes de que llegue y qué hay que pedir. Al pulsar un producto se ve de dónde sale su cantidad. Un interruptor añade a los productos urgentes los que solo están en riesgo, otro cambia el idioma y otro, el modo oscuro o claro ([detalle](docs/metodologia.md#22-web-del-pedido)).
+Se abre en la última semana de la prueba y tiene tres pestañas ([detalle](docs/metodologia.md#22-web-del-pedido)):
+
+- **Pedido:** lo que cuesta, qué se puede agotar antes de que llegue y qué hay que pedir, comparado con la semana anterior.
+- **Lo que sobra:** los productos con más stock del necesario.
+- **¿Acierta?:** lo que decía la web cada lunes frente a lo que pasó después, también cuando falló.
+
+Al pulsar un producto se ven sus ventas, de dónde sale su cantidad y qué pasaría si se pidiera otra. Dos interruptores cambian el idioma y el modo oscuro o claro.
 
 ![Web con el pedido de la semana](docs/img/web_pedido.png)
 
@@ -192,9 +198,10 @@ python src/validar_modelos.py     # elige el modelo sin mirar la prueba
 python src/calibrar_pedido.py     # ajusta el pedido sin mirar la prueba
 python src/examen_final.py        # resultado en las 12 semanas de prueba
 python src/preparar_consultas.py  # previsiones y fiabilidad que leen las consultas
+python src/exportar_historial.py  # ventas por semana que dibuja la web
 python src/sensibilidad_plazo.py  # qué cambia si el pedido tarda 4 semanas
 python src/graficos.py            # gráficos de docs/img/
-python -m pytest tests            # tests de la previsión, la simulación y las consultas
+python -m pytest tests            # tests de la previsión, la simulación, las consultas y la web
 ```
 
 ### Estructura
@@ -205,7 +212,7 @@ dbt/                # limpieza, modelo en estrella, métricas y tests de datos
 app/                # web y consultas
 src/                # descarga, comprobaciones, previsión, pedido y gráficos
 tests/              # tests de Python y muestra de datos
-resultados/         # cifras, pedidos y previsiones de la prueba
+resultados/         # cifras, pedidos, previsiones y ventas que lee la web
 docs/               # metodología, decisiones y cierre de cada minifase
 data/               # datos completos y base de datos (no se versiona)
 ```
@@ -345,11 +352,17 @@ flowchart LR
 3. **Forecast** (`src/prevision.py`): a single model learns from all 981 products at once.
 4. **Order** (`src/pedido.py`): every Monday, stock is filled up to the level that two weeks of sales would exceed only 5 times in 100.
 5. **Queries** (`app/consultas.py`): six functions that answer questions such as "what if I order half?". The assistant will pick one and explain the result, without calculating anything itself ([details, in Spanish](docs/metodologia.md#21-consultas-del-asistente)).
-6. **Web app** (`app/app.py`): shows what the queries return, in Spanish or English.
+6. **Web app** (`app/app.py`): shows the order, the overstock and whether the forecast was right, in Spanish or English.
 
 ### The web app
 
-It opens on the last test week and shows what the order costs, what may run out before it arrives and what to order. Clicking a product shows where its amount comes from. One switch adds the products that are only at risk to the urgent ones, another changes the language and another, dark or light mode ([details, in Spanish](docs/metodologia.md#22-web-del-pedido)).
+It opens on the last test week and has three tabs ([details, in Spanish](docs/metodologia.md#22-web-del-pedido)):
+
+- **Order:** what it costs, what may run out before it arrives and what to order, compared with the previous week.
+- **Overstock:** the products with more stock than needed.
+- **Does it get it right?:** what the site said every Monday against what happened next, including when it was wrong.
+
+Clicking a product shows its sales, where its amount comes from and what would happen with a different one. Two switches change the language and dark or light mode.
 
 ![Web app with the weekly order](docs/img/web_pedido_en.png)
 

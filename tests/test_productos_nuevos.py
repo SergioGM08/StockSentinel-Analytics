@@ -6,8 +6,10 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+import pedido as d
 import prevision as p
 import productos_nuevos as n
+import viabilidad as v
 
 SEMANAS = pd.date_range("2009-11-30", periods=100, freq="7D")
 INICIO = SEMANAS[88]
@@ -77,3 +79,19 @@ def test_la_media_usa_las_semanas_que_haya_desde_el_minimo():
     serie = pd.DataFrame({"a": [np.nan, 2.0, 4.0, 6.0], "b": [1.0] * 4}, SEMANAS[:4])
     assert p.media_previa(serie, 3).a.isna().all()
     assert p.media_previa(serie, 3, minimo=2).a.iloc[3] == 3.0
+
+
+@pytest.mark.parametrize(
+    ("politica", "stock", "servicio", "coste"),
+    [("modelo", 91_934, 0.963, 31_629), ("regla", 101_050, 0.946, 32_773)],
+)
+def test_las_cifras_publicadas_salen_de_la_tabla_de_pedidos(politica, stock, servicio, coste):
+    tabla = pd.read_parquet(v.RAIZ / "resultados" / "pedidos_nuevos.parquet")
+    matriz = lambda c: tabla.pivot(index="semana", columns="codigo_producto", values=c)  # noqa: E731
+    r = d.resumir(
+        d.simular(matriz("ventas_reales"), matriz(f"objetivo_{politica}")), matriz("precio").iloc[0]
+    )
+    assert matriz("precio").shape == (12, 353)
+    assert r["stock_medio"] == pytest.approx(stock, abs=1)
+    assert r["servicio"] == pytest.approx(servicio, abs=0.0005)
+    assert r["coste_total"] == pytest.approx(coste, abs=1)

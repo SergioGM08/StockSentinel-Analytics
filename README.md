@@ -21,7 +21,7 @@ La idea: no pedir «lo que se espera vender», sino **lo que hace falta para que
 
 > **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya están las consultas que usará el asistente y sigue la web con el pedido de la semana ([hoja de ruta](#hoja-de-ruta)).
+**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya están las consultas que usará el asistente y sigue la web con el pedido de la semana. La previsión cubre además 353 [productos nuevos](#productos-nuevos) ([hoja de ruta](#hoja-de-ruta)).
 
 ---
 
@@ -60,9 +60,23 @@ El stock de cada curva se calcula con las ventas de la prueba ya conocidas. Solo
 
 En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
 
+#### Productos nuevos
+
+Los 981 regulares tienen al menos un año de historia y suman el 46 % de las ventas de la prueba. Con 353 productos nuevos, de 13 a 52 semanas de historia, la previsión llega al **67 %**. Sus cifras van aparte:
+
+| 353 productos nuevos, 12 semanas | Regla simple | Modelo |
+|---|---|---|
+| **Error de la previsión** | 52,7 % | **50,3 %** |
+| **Stock medio** | 101.050 £ | **91.934 £ (−9 %)** |
+| **Semanas sin faltas** | 94,6 % | **96,3 %** |
+| **Unidades servidas** | **95,3 %** | 94,7 % |
+| **Coste total** | 32.773 £ | 31.629 £ |
+
+El modelo mejora a la regla, pero menos que en los regulares, y el coste es parecido. **Esta ampliación se decidió después de ver los resultados de los 981.** El método se eligió solo con semanas anteriores a la prueba ([detalle](docs/metodologia.md#22b-productos-nuevos)).
+
 #### Cómo se ha medido (sin hacer trampa)
 
-- **Prueba cerrada:** el modelo y los ajustes del pedido se guardaron en el commit `7e5347e` antes de abrir las 12 semanas.
+- **Prueba cerrada, para los 981 regulares:** el modelo y los ajustes del pedido se guardaron en el commit `7e5347e` antes de abrir las 12 semanas.
 - **Sin mirar al futuro:** un test cambia las ventas posteriores y comprueba que la previsión no se mueve.
 - **Doble cálculo:** la limpieza y las métricas se hacen en SQL y en Python, y deben coincidir.
 - **Repetible:** instalado desde cero en Windows y en Linux, da las mismas cifras ([detalle](docs/metodologia.md#17-primera-publicación)).
@@ -159,7 +173,7 @@ En Linux o macOS cambian dos líneas: `python3.13 -m venv .venv` y `source .venv
 
 ### Ejecución
 
-Desde la raíz del proyecto, en este orden. Todo junto tarda unos 30 minutos; casi todo se va en los cinco pasos que entrenan el modelo.
+Desde la raíz del proyecto, en este orden. Todo junto tarda unos 45 minutos; casi todo se va en los siete pasos que entrenan el modelo.
 
 ```powershell
 python src/descargar.py           # descarga los datos y elimina el identificador de cliente
@@ -176,6 +190,8 @@ python src/validar_modelos.py     # elige el modelo sin mirar la prueba
 python src/calibrar_pedido.py     # ajusta el pedido sin mirar la prueba
 python src/examen_final.py        # resultado en las 12 semanas de prueba
 python src/preparar_consultas.py  # previsiones y fiabilidad que leen las consultas
+python src/validar_nuevos.py      # elige el método de los productos nuevos sin mirar la prueba
+python src/examen_nuevos.py       # resultado de los productos nuevos, aparte
 python src/sensibilidad_plazo.py  # qué cambia si el pedido tarda 4 semanas
 python src/graficos.py            # gráficos de docs/img/
 python -m pytest tests            # tests de la previsión, la simulación y las consultas
@@ -206,6 +222,7 @@ data/               # datos completos y base de datos (no se versiona)
 | 1.6 dbt en Databricks | ✅ [Cierre](docs/cierres/06-1.6-dbt-en-databricks.md) |
 | 1.7 Primera publicación | ✅ [Cierre](docs/cierres/07-1.7-primera-publicacion.md) |
 | 2.1 Consultas del asistente | ✅ [Cierre](docs/cierres/08-2.1-consultas-del-asistente.md) |
+| 2.2b Productos nuevos | ✅ [Cierre](docs/cierres/10-2.2b-productos-nuevos.md) |
 | 2.2 a 2.7 Web con el pedido, asistente y aviso semanal | Pendiente |
 
 ### Documentación
@@ -251,7 +268,7 @@ The idea: do not order "what we expect to sell", but **what it takes for nothing
 
 > Code, comments and detailed documentation are in Spanish.
 
-**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the queries the assistant will use are ready, and the web app with the weekly order comes next ([roadmap](#roadmap)).
+**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the queries the assistant will use are ready, and the web app with the weekly order comes next. The forecast also covers 353 [new products](#new-products) ([roadmap](#roadmap)).
 
 ---
 
@@ -290,9 +307,23 @@ The stock along each curve uses test sales that are already known. Only the larg
 
 Neither method ran out of bags during the 12 weeks.
 
+#### New products
+
+The 981 regular products have at least a year of history and make up 46% of test sales. Adding 353 new products, with 13 to 52 weeks of history, takes the forecast to **67%**. Their figures are kept separate:
+
+| 353 new products, 12 weeks | Simple rule | Model |
+|---|---|---|
+| **Forecast error** | 52.7% | **50.3%** |
+| **Average stock** | £101,050 | **£91,934 (−9%)** |
+| **Weeks without stockouts** | 94.6% | **96.3%** |
+| **Units served** | **95.3%** | 94.7% |
+| **Total cost** | £32,773 | £31,629 |
+
+The model beats the rule, but by less than for regular products, and the cost is similar. **This extension was decided after seeing the results for the 981.** The method was chosen only with weeks before the test ([details, in Spanish](docs/metodologia.md#22b-productos-nuevos)).
+
 #### How it was measured (no cheating)
 
-- **Sealed test:** the model and the order settings were saved in commit `7e5347e` before opening the 12 weeks.
+- **Sealed test, for the 981 regular products:** the model and the order settings were saved in commit `7e5347e` before opening the 12 weeks.
 - **No look-ahead:** a test changes later sales and checks that the forecast does not move.
 - **Calculated twice:** cleaning and metrics are done in SQL and in Python, and must match.
 - **Repeatable:** installed from scratch on Windows and Linux, it gives the same figures ([details, in Spanish](docs/metodologia.md#17-primera-publicación)).
@@ -375,7 +406,7 @@ The source of each one, and what happens if it is wrong, is in the [methodology]
 
 ### Running it
 
-Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about 30 minutes, almost all of it in the five steps that train the model.
+Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about 45 minutes, almost all of it in the seven steps that train the model.
 
 ### Roadmap
 
@@ -389,6 +420,7 @@ Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marc
 | 1.6 dbt on Databricks | ✅ |
 | 1.7 First release | ✅ |
 | 2.1 Assistant queries | ✅ |
+| 2.2b New products | ✅ |
 | 2.2 to 2.7 Web app with the order, assistant and weekly alert | Pending |
 
 ### Limitations

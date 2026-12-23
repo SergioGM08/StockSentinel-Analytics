@@ -1,0 +1,735 @@
+{
+  "productos": 353,
+  "cobertura": {
+    "regulares": 0.4633373739225435,
+    "nuevos": 0.20925928137585423
+  },
+  "prevision_1_semana": {
+    "casos": 4236,
+    "error_media_6": 0.527134208637288,
+    "error_modelo": 0.5028377894421965,
+    "sesgo_media_6": -0.09201121998029438,
+    "sesgo_modelo": -0.22360829239220392,
+    "semanas_en_que_gana_el_modelo": 9,
+    "semanas": 12,
+    "casos_por_debajo_del_p95": 0.943578847969783,
+    "error_por_semana": {
+      "2011-09-12": [
+        0.5411,
+        0.4864
+      ],
+      "2011-09-19": [
+        0.5155,
+        0.4982
+      ],
+      "2011-09-26": [
+        0.6064,
+        0.5238
+      ],
+      "2011-10-03": [
+        0.4932,
+        0.5256
+      ],
+      "2011-10-10": [
+        0.5693,
+        0.48
+      ],
+      "2011-10-17": [
+        0.5847,
+        0.5404
+      ],
+      "2011-10-24": [
+        0.5409,
+        0.5156
+      ],
+      "2011-10-31": [
+        0.5117,
+        0.5205
+      ],
+      "2011-11-07": [
+        0.5294,
+        0.5089
+      ],
+      "2011-11-14": [
+        0.5056,
+        0.512
+      ],
+      "2011-11-21": [
+        0.5013,
+        0.4921
+      ],
+      "2011-11-28": [
+        0.4685,
+        0.4238
+      ]
+    }
+  },
+  "prevision_2_semanas": {
+    "casos": 3883,
+    "error_media_6": 0.4447912146891178,
+    "error_modelo": 0.4277723236654368,
+    "sesgo_media_6": -0.11133996785550204,
+    "sesgo_modelo": -0.15801703263516853,
+    "semanas_en_que_gana_el_modelo": 10,
+    "semanas": 11,
+    "casos_por_debajo_del_p95": 0.9518413597733711,
+    "error_por_semana": {
+      "2011-09-12": [
+        0.4665,
+        0.4322
+      ],
+      "2011-09-19": [
+        0.477,
+        0.4426
+      ],
+      "2011-09-26": [
+        0.4396,
+        0.4197
+      ],
+      "2011-10-03": [
+        0.4145,
+        0.3897
+      ],
+      "2011-10-10": [
+        0.4747,
+        0.4498
+      ],
+      "2011-10-17": [
+        0.4616,
+        0.4426
+      ],
+      "2011-10-24": [
+        0.4623,
+        0.4685
+      ],
+      "2011-10-31": [
+        0.4369,
+        0.4228
+      ],
+      "2011-11-07": [
+        0.4714,
+        0.456
+      ],
+      "2011-11-14": [
+        0.4182,
+        0.4147
+      ],
+      "2011-11-21": [
+        0.3745,
+        0.3643
+      ]
+    }
+  },
+  "pedido_simulado": {
+    "regla": {
+      "servicio": 0.9462201927955353,
+      "unidades_servidas": 0.9531784060310603,
+      "stock_medio": 101050.42635066695,
+      "coste_mantener": 5829.832289461555,
+      "margen_perdido": 26942.703234858367,
+      "coste_total": 32772.53552431992,
+      "parametro": 1.6
+    },
+    "modelo": {
+      "servicio": 0.9634703196347032,
+      "unidades_servidas": 0.9470260312529085,
+      "stock_medio": 91934.06254002087,
+      "coste_mantener": 5303.888223462742,
+      "margen_perdido": 26325.3291317646,
+      "coste_total": 31629.21735522734,
+      "parametro": 0.95
+    }
+  },
+  "stock_a_igualdad": {
+    "servicio_0.9": {
+      "regla": 69763.60785649765,
+      "modelo": 59711.586538214106
+    },
+    "servicio_0.925": {
+      "regla": 83358.66599619846,
+      "modelo": 68949.63629369694
+    },
+    "servicio_0.95": {
+      "regla": 106044.19825156585,
+      "modelo": 82897.41701101823
+    },
+    "unidades_servidas_0.9": {
+      "regla": 60902.18610867879,
+      "modelo": 60106.67077436679
+    },
+    "unidades_servidas_0.925": {
+      "regla": 73587.73519086497,
+      "modelo": 72295.01592035014
+    },
+    "unidades_servidas_0.95": {
+      "regla": 96840.57191065256,
+      "modelo": 96424.69036522724
+    }
+  },
+  "curvas": {
+    "regla": {
+      "0.0": {
+        "servicio": 0.6354642313546424,
+        "unidades_servidas": 0.7059793893840244,
+        "stock_medio": 23205.5300490595,
+        "coste_mantener": 1338.7805797534327,
+        "margen_perdido": 110220.93530590701,
+        "coste_total": 111559.71588566045
+      },
+      "0.1": {
+        "servicio": 0.6823947234906139,
+        "unidades_servidas": 0.7455734674424799,
+        "stock_medio": 27314.93342765162,
+        "coste_mantener": 1575.861543902978,
+        "margen_perdido": 97570.8163297053,
+        "coste_total": 99146.67787360828
+      },
+      "0.2": {
+        "servicio": 0.7311009639776763,
+        "unidades_servidas": 0.7778341201654755,
+        "stock_medio": 31519.674045539654,
+        "coste_mantener": 1818.4427333965186,
+        "margen_perdido": 87366.69711056657,
+        "coste_total": 89185.13984396309
+      },
+      "0.3": {
+        "servicio": 0.7678843226788432,
+        "unidades_servidas": 0.8057524864644545,
+        "stock_medio": 35948.52760877403,
+        "coste_mantener": 2073.9535158908093,
+        "margen_perdido": 78352.1753764112,
+        "coste_total": 80426.12889230202
+      },
+      "0.4": {
+        "servicio": 0.7957889396245561,
+        "unidades_servidas": 0.829274006938672,
+        "stock_medio": 40481.79270436393,
+        "coste_mantener": 2335.4880406363804,
+        "margen_perdido": 70763.18735691797,
+        "coste_total": 73098.67539755435
+      },
+      "0.5": {
+        "servicio": 0.817351598173516,
+        "unidades_servidas": 0.8494385195788015,
+        "stock_medio": 44989.41314679469,
+        "coste_mantener": 2595.543066161232,
+        "margen_perdido": 64142.67952831281,
+        "coste_total": 66738.22259447403
+      },
+      "0.6": {
+        "servicio": 0.8378995433789954,
+        "unidades_servidas": 0.8674976812254683,
+        "stock_medio": 49838.72810965637,
+        "coste_mantener": 2875.3112370955596,
+        "margen_perdido": 58035.77081285915,
+        "coste_total": 60911.082049954704
+      },
+      "0.7": {
+        "servicio": 0.8566717402333841,
+        "unidades_servidas": 0.8829219447537927,
+        "stock_medio": 54696.69769420726,
+        "coste_mantener": 3155.578713127342,
+        "margen_perdido": 52810.66226974147,
+        "coste_total": 55966.24098286881
+      },
+      "0.8": {
+        "servicio": 0.8708777270421106,
+        "unidades_servidas": 0.8968024981786789,
+        "stock_medio": 59539.046662482295,
+        "coste_mantener": 3434.9449997585934,
+        "margen_perdido": 48126.926374825285,
+        "coste_total": 51561.871374583876
+      },
+      "0.9": {
+        "servicio": 0.8850837138508372,
+        "unidades_servidas": 0.9085841193631313,
+        "stock_medio": 64561.71544396109,
+        "coste_mantener": 3724.714352536216,
+        "margen_perdido": 43923.444306897756,
+        "coste_total": 47648.158659433975
+      },
+      "1.0": {
+        "servicio": 0.8995433789954338,
+        "unidades_servidas": 0.9183823458616694,
+        "stock_medio": 69529.90593824197,
+        "coste_mantener": 4011.3407272062677,
+        "margen_perdido": 40464.918112568936,
+        "coste_total": 44476.258839775204
+      },
+      "1.1": {
+        "servicio": 0.9096905124302385,
+        "unidades_servidas": 0.9268518904832358,
+        "stock_medio": 74723.28189947913,
+        "coste_mantener": 4310.958571123796,
+        "margen_perdido": 37338.60408666609,
+        "coste_total": 41649.56265778989
+      },
+      "1.2": {
+        "servicio": 0.9188229325215627,
+        "unidades_servidas": 0.9338322844021092,
+        "stock_medio": 79921.62787857786,
+        "coste_mantener": 4610.86314684103,
+        "margen_perdido": 34723.74516351514,
+        "coste_total": 39334.60831035617
+      },
+      "1.3": {
+        "servicio": 0.928209030948757,
+        "unidades_servidas": 0.9397311184356215,
+        "stock_medio": 85144.23199980828,
+        "coste_mantener": 4912.16723075817,
+        "margen_perdido": 32409.459130154017,
+        "coste_total": 37321.62636091219
+      },
+      "1.4": {
+        "servicio": 0.93480466768138,
+        "unidades_servidas": 0.9448083520814411,
+        "stock_medio": 90359.66671324392,
+        "coste_mantener": 5213.057694994841,
+        "margen_perdido": 30330.604758075533,
+        "coste_total": 35543.66245307037
+      },
+      "1.5": {
+        "servicio": 0.9396245560629122,
+        "unidades_servidas": 0.949131382246371,
+        "stock_medio": 95690.07248702465,
+        "coste_mantener": 5520.581105020653,
+        "margen_perdido": 28593.416705314747,
+        "coste_total": 34113.9978103354
+      },
+      "1.6": {
+        "servicio": 0.9462201927955353,
+        "unidades_servidas": 0.9531784060310603,
+        "stock_medio": 101050.42635066695,
+        "coste_mantener": 5829.832289461555,
+        "margen_perdido": 26942.703234858367,
+        "coste_total": 32772.53552431992
+      },
+      "1.7": {
+        "servicio": 0.9502790461694571,
+        "unidades_servidas": 0.9565514607477206,
+        "stock_medio": 106412.86597579335,
+        "coste_mantener": 6139.20380629577,
+        "margen_perdido": 25515.072131010733,
+        "coste_total": 31654.275937306502
+      },
+      "1.8": {
+        "servicio": 0.9540842212075089,
+        "unidades_servidas": 0.959404596469044,
+        "stock_medio": 111835.7127533519,
+        "coste_mantener": 6452.060351154918,
+        "margen_perdido": 24226.494455763288,
+        "coste_total": 30678.554806918204
+      },
+      "1.9": {
+        "servicio": 0.9583967529173009,
+        "unidades_servidas": 0.9620908446116173,
+        "stock_medio": 117256.5170395249,
+        "coste_mantener": 6764.799059972591,
+        "margen_perdido": 23025.958978755356,
+        "coste_total": 29790.758038727945
+      },
+      "2.0": {
+        "servicio": 0.960933536276002,
+        "unidades_servidas": 0.9643695019368588,
+        "stock_medio": 122400.20913566915,
+        "coste_mantener": 7061.550527057835,
+        "margen_perdido": 22069.778613360242,
+        "coste_total": 29131.329140418078
+      },
+      "2.1": {
+        "servicio": 0.9639776763064434,
+        "unidades_servidas": 0.9667925812052492,
+        "stock_medio": 128181.23293771782,
+        "coste_mantener": 7395.071131022183,
+        "margen_perdido": 20917.719506376525,
+        "coste_total": 28312.790637398706
+      },
+      "2.2": {
+        "servicio": 0.9667681380010147,
+        "unidades_servidas": 0.9689236072108272,
+        "stock_medio": 133638.20712672747,
+        "coste_mantener": 7709.896565003508,
+        "margen_perdido": 19944.141232454676,
+        "coste_total": 27654.037797458186
+      },
+      "2.3": {
+        "servicio": 0.9682902080162354,
+        "unidades_servidas": 0.9705764361157558,
+        "stock_medio": 139152.01060889076,
+        "coste_mantener": 8028.000612051391,
+        "margen_perdido": 19175.124095678126,
+        "coste_total": 27203.124707729516
+      },
+      "2.4": {
+        "servicio": 0.9703196347031964,
+        "unidades_servidas": 0.9720687961949632,
+        "stock_medio": 144684.30693928534,
+        "coste_mantener": 8347.17155418954,
+        "margen_perdido": 18463.492833427197,
+        "coste_total": 26810.664387616736
+      },
+      "2.5": {
+        "servicio": 0.9728564180618975,
+        "unidades_servidas": 0.9734167343310215,
+        "stock_medio": 150184.6693658426,
+        "coste_mantener": 8664.50015572169,
+        "margen_perdido": 17815.856412966903,
+        "coste_total": 26480.356568688592
+      },
+      "2.6": {
+        "servicio": 0.9748858447488584,
+        "unidades_servidas": 0.9746009942648441,
+        "stock_medio": 155734.46084709783,
+        "coste_mantener": 8984.680433486414,
+        "margen_perdido": 17257.05684992981,
+        "coste_total": 26241.737283416223
+      },
+      "2.7": {
+        "servicio": 0.9766615930999493,
+        "unidades_servidas": 0.9757884635751812,
+        "stock_medio": 161337.19420632703,
+        "coste_mantener": 9307.915050365022,
+        "margen_perdido": 16663.603884307937,
+        "coste_total": 25971.51893467296
+      },
+      "2.8": {
+        "servicio": 0.9779299847792998,
+        "unidades_servidas": 0.9768828609666,
+        "stock_medio": 166882.05202941727,
+        "coste_mantener": 9627.810694004844,
+        "margen_perdido": 16169.075626347108,
+        "coste_total": 25796.88632035195
+      },
+      "2.9": {
+        "servicio": 0.9791983764586504,
+        "unidades_servidas": 0.9779194895807591,
+        "stock_medio": 172447.14823854432,
+        "coste_mantener": 9948.873936839096,
+        "margen_perdido": 15683.421860332712,
+        "coste_total": 25632.295797171806
+      },
+      "3.0": {
+        "servicio": 0.9822425164890918,
+        "unidades_servidas": 0.9787314618389086,
+        "stock_medio": 177973.69580521504,
+        "coste_mantener": 10267.713219531637,
+        "margen_perdido": 15268.406161438837,
+        "coste_total": 25536.119380970475
+      },
+      "3.1": {
+        "servicio": 0.9830035514967022,
+        "unidades_servidas": 0.9794920840728272,
+        "stock_medio": 183670.86183172333,
+        "coste_mantener": 10596.395874907115,
+        "margen_perdido": 14848.354350582089,
+        "coste_total": 25444.750225489202
+      },
+      "3.2": {
+        "servicio": 0.9837645865043125,
+        "unidades_servidas": 0.9801756812703996,
+        "stock_medio": 189234.70538432908,
+        "coste_mantener": 10917.386849095908,
+        "margen_perdido": 14487.92766987696,
+        "coste_total": 25405.314518972868
+      },
+      "3.3": {
+        "servicio": 0.9845256215119229,
+        "unidades_servidas": 0.9808753253505441,
+        "stock_medio": 194886.47064025133,
+        "coste_mantener": 11243.450229245269,
+        "margen_perdido": 14109.824756967564,
+        "coste_total": 25353.274986212833
+      },
+      "3.4": {
+        "servicio": 0.9850329781836631,
+        "unidades_servidas": 0.9815300381594868,
+        "stock_medio": 200530.08085374613,
+        "coste_mantener": 11569.043126177661,
+        "margen_perdido": 13749.108891173122,
+        "coste_total": 25318.15201735078
+      },
+      "3.5": {
+        "servicio": 0.9855403348554034,
+        "unidades_servidas": 0.9821205634381409,
+        "stock_medio": 206013.3443233953,
+        "coste_mantener": 11885.385249426652,
+        "margen_perdido": 13439.691365345101,
+        "coste_total": 25325.07661477175
+      },
+      "3.6": {
+        "servicio": 0.9855403348554034,
+        "unidades_servidas": 0.9827528106114825,
+        "stock_medio": 211780.4714064391,
+        "coste_mantener": 12218.104119602256,
+        "margen_perdido": 13068.813424514965,
+        "coste_total": 25286.91754411722
+      },
+      "3.7": {
+        "servicio": 0.9865550481988838,
+        "unidades_servidas": 0.9833497546431654,
+        "stock_medio": 217462.47011864037,
+        "coste_mantener": 12545.911737613867,
+        "margen_perdido": 12725.196714921523,
+        "coste_total": 25271.10845253539
+      },
+      "3.8": {
+        "servicio": 0.9868087265347539,
+        "unidades_servidas": 0.9838953486506177,
+        "stock_medio": 223059.58974850198,
+        "coste_mantener": 12868.8224854905,
+        "margen_perdido": 12419.654341994306,
+        "coste_total": 25288.476827484807
+      },
+      "3.9": {
+        "servicio": 0.9873160832064941,
+        "unidades_servidas": 0.9844473614110987,
+        "stock_medio": 228788.5978843622,
+        "coste_mantener": 13199.342185636282,
+        "margen_perdido": 12102.958429950102,
+        "coste_total": 25302.300615586384
+      },
+      "4.0": {
+        "servicio": 0.9875697615423643,
+        "unidades_servidas": 0.9849544429003777,
+        "stock_medio": 234366.17854208648,
+        "coste_mantener": 13521.125685120373,
+        "margen_perdido": 11807.115847232317,
+        "coste_total": 25328.241532352687
+      },
+      "4.1": {
+        "servicio": 0.9880771182141045,
+        "unidades_servidas": 0.9854968275313155,
+        "stock_medio": 240143.10642057596,
+        "coste_mantener": 13854.40998580246,
+        "margen_perdido": 11482.03942462065,
+        "coste_total": 25336.449410423113
+      },
+      "4.2": {
+        "servicio": 0.9885844748858448,
+        "unidades_servidas": 0.986007118397109,
+        "stock_medio": 245837.5217514739,
+        "coste_mantener": 14182.933947200418,
+        "margen_perdido": 11172.86145721911,
+        "coste_total": 25355.79540441953
+      },
+      "4.3": {
+        "servicio": 0.989091831557585,
+        "unidades_servidas": 0.9865141998863881,
+        "stock_medio": 251527.89805174145,
+        "coste_mantener": 14511.224887600467,
+        "margen_perdido": 10873.13976518688,
+        "coste_total": 25384.364652787346
+      },
+      "4.4": {
+        "servicio": 0.9898528665651953,
+        "unidades_servidas": 0.9869699313514364,
+        "stock_medio": 257192.2143037795,
+        "coste_mantener": 14838.012363679587,
+        "margen_perdido": 10598.778249723153,
+        "coste_total": 25436.79061340274
+      },
+      "4.5": {
+        "servicio": 0.9898528665651953,
+        "unidades_servidas": 0.9874320815695135,
+        "stock_medio": 262926.2038480064,
+        "coste_mantener": 15168.8194527696,
+        "margen_perdido": 10321.046052249065,
+        "coste_total": 25489.865505018664
+      },
+      "4.6": {
+        "servicio": 0.9901065449010654,
+        "unidades_servidas": 0.9878942317875906,
+        "stock_medio": 268672.8202255319,
+        "coste_mantener": 15500.355013011456,
+        "margen_perdido": 10040.906323771102,
+        "coste_total": 25541.261336782558
+      },
+      "4.7": {
+        "servicio": 0.9903602232369355,
+        "unidades_servidas": 0.9883467538761245,
+        "stock_medio": 274385.10497883026,
+        "coste_mantener": 15829.909902624824,
+        "margen_perdido": 9782.373440947824,
+        "coste_total": 25612.28334357265
+      },
+      "4.8": {
+        "servicio": 0.9908675799086758,
+        "unidades_servidas": 0.988773600952543,
+        "stock_medio": 280136.8339798223,
+        "coste_mantener": 16161.740421912824,
+        "margen_perdido": 9518.106797342054,
+        "coste_total": 25679.84721925488
+      },
+      "4.9": {
+        "servicio": 0.991374936580416,
+        "unidades_servidas": 0.9891844011463893,
+        "stock_medio": 285863.9851986875,
+        "coste_mantener": 16492.15299223197,
+        "margen_perdido": 9278.486209351213,
+        "coste_total": 25770.639201583184
+      },
+      "5.0": {
+        "servicio": 0.991374936580416,
+        "unidades_servidas": 0.9895631075750914,
+        "stock_medio": 291281.81398116733,
+        "coste_mantener": 16804.72003737504,
+        "margen_perdido": 9065.943474186739,
+        "coste_total": 25870.663511561776
+      },
+      "5.1": {
+        "servicio": 0.9923896499238964,
+        "unidades_servidas": 0.9899963734045387,
+        "stock_medio": 297343.3984589391,
+        "coste_mantener": 17154.426834169564,
+        "margen_perdido": 8787.422172976909,
+        "coste_total": 25941.849007146473
+      },
+      "5.2": {
+        "servicio": 0.9926433282597666,
+        "unidades_servidas": 0.9903205204324956,
+        "stock_medio": 303066.7011333322,
+        "coste_mantener": 17484.61737307686,
+        "margen_perdido": 8593.481709685486,
+        "coste_total": 26078.099082762346
+      },
+      "5.3": {
+        "servicio": 0.9926433282597666,
+        "unidades_servidas": 0.9906382487074236,
+        "stock_medio": 308811.73279227124,
+        "coste_mantener": 17816.061507246417,
+        "margen_perdido": 8399.776125877039,
+        "coste_total": 26215.837633123454
+      },
+      "5.4": {
+        "servicio": 0.9928970065956367,
+        "unidades_servidas": 0.9909688144884093,
+        "stock_medio": 314566.4094215408,
+        "coste_mantener": 18148.06208201197,
+        "margen_perdido": 8189.692854708572,
+        "coste_total": 26337.754936720543
+      },
+      "5.5": {
+        "servicio": 0.9931506849315068,
+        "unidades_servidas": 0.9912897521398518,
+        "stock_medio": 320272.4265444227,
+        "coste_mantener": 18477.255377562848,
+        "margen_perdido": 7991.63174324829,
+        "coste_total": 26468.887120811138
+      },
+      "5.6": {
+        "servicio": 0.9931506849315068,
+        "unidades_servidas": 0.9916138991678086,
+        "stock_medio": 326028.94637725677,
+        "coste_mantener": 18809.362290995585,
+        "margen_perdido": 7796.695499844279,
+        "coste_total": 26606.057790839863
+      },
+      "5.7": {
+        "servicio": 0.9936580416032471,
+        "unidades_servidas": 0.9919380461957655,
+        "stock_medio": 331838.06710341986,
+        "coste_mantener": 19144.503871351146,
+        "margen_perdido": 7595.112350889372,
+        "coste_total": 26739.61622224052
+      },
+      "5.8": {
+        "servicio": 0.9939117199391172,
+        "unidades_servidas": 0.9922525650941791,
+        "stock_medio": 337587.2207767633,
+        "coste_mantener": 19476.185814044034,
+        "margen_perdido": 7398.419870839783,
+        "coste_total": 26874.605684883816
+      },
+      "5.9": {
+        "servicio": 0.9939117199391172,
+        "unidades_servidas": 0.992554246486535,
+        "stock_medio": 343343.96680465684,
+        "coste_mantener": 19808.30577719174,
+        "margen_perdido": 7214.504232362046,
+        "coste_total": 27022.81000955379
+      },
+      "6.0": {
+        "servicio": 0.9939117199391172,
+        "unidades_servidas": 0.9928462997493477,
+        "stock_medio": 349042.88267236296,
+        "coste_mantener": 20137.089384944018,
+        "margen_perdido": 7038.2037292657305,
+        "coste_total": 27175.293114209748
+      }
+    },
+    "modelo": {
+      "0.8": {
+        "servicio": 0.8579401319127347,
+        "unidades_servidas": 0.8601385808778929,
+        "stock_medio": 46470.01717882073,
+        "coste_mantener": 2680.9625295473497,
+        "margen_perdido": 59317.46537181975,
+        "coste_total": 61998.427901367104
+      },
+      "0.85": {
+        "servicio": 0.8873668188736682,
+        "unidades_servidas": 0.8882174160025932,
+        "stock_medio": 55309.61299818518,
+        "coste_mantener": 3190.9392114337597,
+        "margen_perdido": 49007.431305641236,
+        "coste_total": 52198.370517074996
+      },
+      "0.9": {
+        "servicio": 0.9213597158802638,
+        "unidades_servidas": 0.9173104141058517,
+        "stock_medio": 67154.28075649592,
+        "coste_mantener": 3874.28542825938,
+        "margen_perdido": 38418.53320622111,
+        "coste_total": 42292.818634480485
+      },
+      "0.925": {
+        "servicio": 0.9408929477422628,
+        "unidades_servidas": 0.9317205146556179,
+        "stock_medio": 76787.89583415966,
+        "coste_mantener": 4430.070913509211,
+        "margen_perdido": 32588.16322948405,
+        "coste_total": 37018.23414299326
+      },
+      "0.95": {
+        "servicio": 0.9634703196347032,
+        "unidades_servidas": 0.9470260312529085,
+        "stock_medio": 91934.06254002087,
+        "coste_mantener": 5303.888223462742,
+        "margen_perdido": 26325.3291317646,
+        "coste_total": 31629.21735522734
+      },
+      "0.96": {
+        "servicio": 0.9693049213597159,
+        "unidades_servidas": 0.9527515589546419,
+        "stock_medio": 100579.48426361487,
+        "coste_mantener": 5802.6625536700885,
+        "margen_perdido": 23792.698492437004,
+        "coste_total": 29595.361046107093
+      },
+      "0.97": {
+        "servicio": 0.9769152714358194,
+        "unidades_servidas": 0.9577999082118317,
+        "stock_medio": 111803.45766662394,
+        "coste_mantener": 6450.199480766767,
+        "margen_perdido": 21387.057918561495,
+        "coste_total": 27837.257399328264
+      },
+      "0.98": {
+        "servicio": 0.9842719431760527,
+        "unidades_servidas": 0.9666642061446723,
+        "stock_medio": 128320.14397148766,
+        "coste_mantener": 7403.085229124288,
+        "margen_perdido": 17291.988244776254,
+        "coste_total": 24695.073473900542
+      },
+      "0.99": {
+        "servicio": 0.9906139015728057,
+        "unidades_servidas": 0.9772423111362156,
+        "stock_medio": 164453.23331811457,
+        "coste_mantener": 9487.686537583533,
+        "margen_perdido": 11822.344027719126,
+        "coste_total": 21310.03056530266
+      }
+    }
+  }
+}

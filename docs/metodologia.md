@@ -738,6 +738,89 @@ Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor po
 - **Solo productos con venta regular:** los demás códigos no tienen previsión ni pedido.
 - **Un precio por producto:** el coste usa el precio medio anterior a la prueba (1.4).
 
+## 2.2b Productos nuevos
+
+### Por qué se amplía
+
+Los 981 productos regulares suman el 46,3 % del importe vendido en la prueba. Los demás se quedaban sin previsión ni pedido, y el grupo que más pesa es el de los productos nuevos. Un producto es **nuevo** si el lunes en que empieza el periodo cumple (D-34):
+
+$$13 \le T - f_i + 1 \le 52 \quad\text{y}\quad \frac{\#\{t \in [f_i, T] : y_{i,t} > 0\}}{T - f_i + 1} \ge 0{,}75$$
+
+Es la misma exigencia de venta que en los regulares, con menos historia. Son **353 productos** y el 20,9 % del importe. Con ellos, la previsión cubre el **67,3 %**.
+
+> **Esta ampliación se decidió después de ver los resultados de la prueba con los 981 regulares.** El método y los parámetros se eligieron solo con semanas anteriores al 12-9-2011 y se guardaron en el commit `e0c542c` antes de calcular ningún resultado de los nuevos en la prueba. Aun así, no es una prueba tan limpia como la primera, y por eso sus cifras van siempre aparte.
+
+### Cómo se eligió el método
+
+Dos ensayos de 12 semanas, con la misma forma que la prueba. En cada uno se vuelve a formar el grupo con lo que se sabía al empezar. Usar los 353 de septiembre habría sido hacer trampa, porque ya se sabe que siguieron vendiendo.
+
+| Ensayo | Nuevos | Regulares |
+| --- | --- | --- |
+| 28-3 a 19-6-2011 | 303 | 955 |
+| 20-6 a 11-9-2011 | 258 | 968 |
+
+Las variables son las de la [1.4](#14-previsión-y-pedido), con dos cambios: las medias largas usan las semanas que haya, a partir de 6, y las del año anterior quedan vacías. La dinámica de la tienda se mide con los regulares, para que un lanzamiento no parezca una subida general.
+
+| Previsión | Error a 1 semana | Error a 2 semanas |
+| --- | --- | --- |
+| Media de 6 semanas | 72,3 % | 62,2 % |
+| LightGBM entrenado solo con los regulares | 63,6 % | 55,2 % |
+| **LightGBM entrenado con regulares y nuevos** | **63,4 %** | **54,8 %** |
+| LightGBM entrenado solo con los nuevos | 64,2 % | 55,2 % |
+
+Se elige el conjunto, que tiene el menor error a los dos plazos (D-35). La ventaja sobre entrenar solo con los regulares es muy pequeña: **lo aprendido de los productos con historia sirve casi igual para los nuevos**.
+
+El pedido se ajusta como en la D-22, con el menor valor que llega al 95 % de semanas sin faltas en los dos ensayos juntos: colchón del 160 % para la regla simple y cuantil 0,95 para el modelo (D-36).
+
+### Resultado en la prueba
+
+12 semanas, del 12-9-2011 al 4-12-2011, solo con los 353 nuevos:
+
+| | Regla simple | Modelo |
+| --- | --- | --- |
+| Error a 1 semana (4.236 casos) | 52,7 % | **50,3 %** (gana en 9 de 12 semanas) |
+| Error a 2 semanas (3.883 casos) | 44,5 % | **42,8 %** (gana en 10 de 11) |
+| Stock medio, a precio de coste | 101.050 £ | **91.934 £ (−9 %)** |
+| Semanas con ventas en las que no faltó nada | 94,6 % | **96,3 %** |
+| Unidades servidas | **95,3 %** | 94,7 % |
+| Coste de mantener stock y margen perdido, 12 semanas | 32.773 £ | 31.629 £ |
+
+- **El modelo mejora a la regla simple, pero menos que en los regulares**: 2,4 puntos de error frente a 4,8, y un 9 % menos de stock frente a un 21 %.
+- **La mejora depende de qué se iguale.** Con el 95 % de semanas sin faltas necesita un 22 % menos de stock (82.897 £ frente a 106.044 £). Con el 95 % de unidades servidas, casi lo mismo (96.425 £ y 96.841 £). Estas cifras interpolan con las ventas ya conocidas, como en la 1.4.
+- **El coste es parecido.** La diferencia es de un 3,5 %, demasiado pequeña para hablar de ahorro.
+
+### ¿Son más difíciles de prever?
+
+Se esperaba que sí, y no ha sido así: el modelo falla un 50,3 % en los nuevos y un 53,1 % en los regulares. Una parte se explica porque venden más, una mediana de 38 unidades por semana frente a 31, y el error baja con el volumen. Con volúmenes parecidos tampoco fallan más:
+
+| Media de las 6 semanas anteriores | Error en nuevos | Error en regulares |
+| --- | --- | --- |
+| Hasta 10 unidades | 80,6 % | 83,3 % |
+| De 10 a 30 | 65,2 % | 69,5 % |
+| De 30 a 60 | 59,5 % | 61,7 % |
+| Más de 60 | 45,9 % | 48,0 % |
+
+Tampoco se ve que menos historia dé más error: 49,3 % en los 180 productos con 13 a 26 semanas, 51,2 % en los 49 con 27 a 39 y 52,8 % en los 124 con 40 a 52. Son descripciones de un solo otoño, no una regla general.
+
+### Ejemplos
+
+- **«Set of 3 Regency Cake Tins»**, 14 semanas de historia al empezar la prueba. El 19-9-2011 el modelo fija un nivel de 825, hay 639 y pide 186. La regla fija 959, tiene 661 y pide 298. En las 12 semanas no faltó con ninguna de las dos.
+- **«Rabbit Night Light»**, 18 semanas, es el caso contrario: vendió 14.523 unidades en la prueba, y faltaron 4.954 con el modelo y 4.024 con la regla. Ningún método anticipó el salto.
+
+### Comprobaciones
+
+- **Los regulares no cambian:** al repetir el examen de la 1.4 con el código nuevo, sus archivos de resultados salen idénticos.
+- **Mismo criterio que dbt:** al formar los grupos el 12-9-2011 salen los mismos 981 regulares que en `dim_producto`.
+- **Sin mirar al futuro:** un test cambia todas las ventas desde el primer lunes y comprueba que ni el grupo, ni el precio, ni la previsión de ese lunes se mueven.
+- **Cifras publicadas:** un test rehace el stock, el servicio y el coste a partir de `resultados/pedidos_nuevos.parquet`.
+
+### Limitaciones
+
+- **No es una prueba cerrada**, por lo explicado arriba.
+- **Un tercio de las ventas sigue fuera:** los nuevos con menos de 13 semanas o que venden en menos del 75 % de ellas, los lanzados durante la prueba y los esporádicos.
+- **Limpieza con datos posteriores:** los ensayos usan la limpieza de la 1.1, que aprovecha todas las semanas anteriores a la prueba para decidir qué pedidos grandes son habituales y qué es una semana normal.
+- **Todavía no están en la web ni en las consultas.** Las tablas tienen las mismas columnas que las de los regulares para poder añadirlos. Falta decidir su fiabilidad, porque no tienen 25 lunes anteriores con los que medirla (D-31).
+
 ## Registro de decisiones
 
 | D-n | Decisión | Criterio |
@@ -774,3 +857,6 @@ Esas 236.835 £ son del lunes. El stock medio publicado, 202.928 £, es menor po
 | D-30 | Dos avisos de que algo se puede agotar: urgente si el stock no cubre la previsión central de una semana, y en riesgo si no cubre el cuantil 0,8. Por defecto, solo los urgentes | En los urgentes se cumplen 3 de cada 4 avisos. Al añadir los productos en riesgo se cumple algo más de la mitad, pero se escapan menos faltas. Cuánto riesgo aceptar lo decide quien usa la web |
 | D-31 | Fiabilidad por producto: error a dos semanas antes de la prueba, en tres grupos iguales | No usa la prueba para formar los grupos, y la separación se mantiene en ella |
 | D-32 | Stock que sobra: lo que supera el nivel que busca el modelo | Es el mismo nivel con el que se decide el pedido, sin añadir otro criterio |
+| D-34 | Prever también los productos nuevos: de 13 a 52 semanas de historia y venta en el 75 % o más de ellas. Sus cifras se publican aparte | Son 353 productos y el 20,9 % de las ventas de la prueba. Se decidió después de abrirla, así que no se mezclan con los 981. Decidido por Sergio |
+| D-35 | Preverlos con un LightGBM entrenado con regulares y nuevos a la vez, sin tocar el de los regulares | Menor error a los dos plazos en dos ensayos anteriores a la prueba, aunque por poco |
+| D-36 | Pedido de los nuevos: cuantil 0,95; la regla simple usa un colchón del 160 % | Menor valor de cada método que llegó al objetivo en esos ensayos, como en la D-22 |

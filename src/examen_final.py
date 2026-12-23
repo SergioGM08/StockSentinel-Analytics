@@ -51,11 +51,17 @@ def tabla_pedidos(ventas, lunes, precio):
 
 
 def detallar_pedidos(ventas, lunes, precio, regla, modelo, prevision):
+    demanda = ventas.unidades.loc[lunes]
+    politicas = {"modelo": d.simular(demanda, modelo), "regla": d.simular(demanda, regla)}
+    return detallar_simulacion(ventas, lunes, precio, politicas, prevision)
+
+
+def detallar_simulacion(ventas, lunes, precio, politicas, prevision):
     """Una fila por lunes y producto con lo que hace cada política."""
     demanda = ventas.unidades.loc[lunes]
     columnas = {"ventas_reales": demanda, "prevision_2_semanas": prevision.round(1)}
-    for nombre, niveles in {"modelo": modelo, "regla": regla}.items():
-        sim = d.simular(demanda, niveles)
+    for nombre in ("modelo", "regla"):
+        sim = politicas[nombre]
         for dato in ["objetivo", "disponible", "en_camino", "pedido", "perdidas"]:
             columnas[f"{dato}_{nombre}"] = pd.DataFrame(sim[dato], demanda.index, demanda.columns)
     tabla = pd.concat({c: t.stack() for c, t in columnas.items()}, axis=1).reset_index()

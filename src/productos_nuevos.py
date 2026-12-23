@@ -75,18 +75,38 @@ def preparar(ventas, inicio):
     return Periodo(elegir(hasta_fin, grupos["regulares"]), nuevos, lunes, precio)
 
 
+def edad(ventas):
+    """Semanas abiertas desde la primera venta, hasta 52, conocidas cada lunes."""
+    return ventas.unidades.notna().cumsum().shift(1).clip(upper=52)
+
+
+def prever_grupos(grupos, tienda, horizonte, lunes, cuantil=0.5, con_edad=False):
+    """Junta varios grupos en un modelo y prevé los que se pidan.
+
+    Cada grupo es (ventas, aprende, objetivo). `aprende` dice si el modelo entrena con él: sí, no o
+    una matriz [semana, producto]. La dinámica de la tienda se mide con las unidades de `tienda`.
+    """
+    tablas = []
+    for ventas, aprende, _ in grupos:
+        x, escala = p.variables(ventas, horizonte, MINIMO_MEDIA, tienda)
+        if con_edad:
+            x["edad"] = edad(ventas).to_numpy(float).ravel()
+        real, posible = p.casos_reales(ventas, horizonte, x, escala)
+        tablas.append((x, escala, real, posible & np.asarray(aprende).ravel()))
+    x, escala, real, posible = (pd.concat(t) for t in zip(*tablas))
+    es_objetivo = np.repeat([objetivo for *_, objetivo in grupos], [len(t[0]) for t in tablas])
+    return p.entrenar_y_prever(
+        x, escala, real, posible, horizonte, lunes, cuantil, objetivo=es_objetivo
+    )
+
+
 def prever(periodo, horizonte, cuantil=0.5, aprender_de=("regulares", "nuevos")):
     """Ventas de los productos nuevos en `horizonte` semanas, desde cada lunes del periodo."""
-    tienda = periodo.regulares.unidades
-    tablas = []
-    for grupo in ("regulares", "nuevos"):
-        ventas = getattr(periodo, grupo)
-        x, escala = p.variables(ventas, horizonte, MINIMO_MEDIA, tienda)
-        real, posible = p.casos_reales(ventas, horizonte, x, escala)
-        tablas.append((x, escala, real, posible & (grupo in aprender_de)))
-    x, escala, real, posible = (pd.concat(t) for t in zip(*tablas))
-    es_nuevo = np.repeat([False, True], [len(t[0]) for t in tablas])
-    prevision = p.entrenar_y_prever(
-        x, escala, real, posible, horizonte, periodo.lunes, cuantil, objetivo=es_nuevo
+    grupos = [
+        (periodo.regulares, "regulares" in aprender_de, False),
+        (periodo.nuevos, "nuevos" in aprender_de, True),
+    ]
+    prevision = prever_grupos(
+        grupos, periodo.regulares.unidades, horizonte, periodo.lunes, cuantil
     )
     return prevision[periodo.nuevos.unidades.columns]

@@ -12,7 +12,7 @@ import consultas as c  # noqa: E402
 from panel import Panel  # noqa: E402
 
 ULTIMA = "2011-11-28"
-FILTROS = ("todo", "aviso", "caros", "cambian")
+FILTROS = ("todo", "aviso", "gasto", "cambian")
 
 
 def leer(nombre):
@@ -58,11 +58,11 @@ def test_el_pedido_es_el_de_la_consulta(tienda, panel):
         assert [{k: f[k] for k in consulta[0]} for f in panel.pedido(semana)] == consulta
 
 
-def test_los_mas_caros_suman_la_mitad(panel):
-    todo, caros = panel.pedido(ULTIMA), panel.pedido(ULTIMA, "caros")
+def test_mayor_gasto_suma_el_80_por_ciento(panel):
+    todo, gasto = panel.pedido(ULTIMA), panel.pedido(ULTIMA, "gasto")
     total = sum(f["coste"] for f in todo)
-    assert caros == todo[: len(caros)]
-    assert sum(f["coste"] for f in caros) >= total / 2 > sum(f["coste"] for f in caros[:-1])
+    assert gasto == todo[: len(gasto)]
+    assert sum(f["coste"] for f in gasto) >= 0.8 * total > sum(f["coste"] for f in gasto[:-1])
 
 
 def test_cambios_respecto_a_la_semana_anterior(tienda, panel):
@@ -72,6 +72,16 @@ def test_cambios_respecto_a_la_semana_anterior(tienda, panel):
     assert r["productos"] == ahora["productos"] - antes["productos"] == r["entran"] - r["salen"]
     assert (r["entran"], r["salen"], r["urgentes"]) == (123, 127, -6)
     assert panel.cambios(panel.semanas[0]) is None
+
+
+def test_diferencia_de_gasto_con_la_semana_anterior(tienda, panel):
+    antes = {f["codigo_producto"]: f["coste"] for f in panel.pedido("2011-11-21")}
+    cambian = panel.pedido(ULTIMA, "cambian")
+    for f in cambian:
+        assert f["diferencia"] == pytest.approx(f["coste"] - antes.get(f["codigo_producto"], 0), abs=0.011)
+    assert cambian[0]["nombre"].startswith("RED WOOLLY HOTTIE") and cambian[0]["pedido"] == 0
+    tamanos = [abs(f["diferencia"]) for f in cambian]
+    assert tamanos == sorted(tamanos, reverse=True)
 
 
 def test_balance_da_las_cifras_de_la_metodologia(panel):

@@ -8,6 +8,7 @@ import pandas as pd
 from consultas import RESULTADOS, filas
 
 SEMANAS_GRAFICO = 12
+GASTO = 0.8  # parte del coste que suman los de «Mayor gasto»
 CAMBIOS = 50  # productos en «Los que más cambian»
 
 
@@ -46,35 +47,37 @@ class Panel:
     def pedido(self, semana, ver="todo"):
         """Tabla del pedido, con lo que se pidió el lunes anterior. `ver` elige qué revisar.
 
-        "todo"; "aviso" (urgentes y en riesgo); "caros" (los que suman la mitad del coste);
+        "todo"; "aviso" (urgentes y en riesgo); "gasto" (los que suman el 80 % del coste);
         "cambian" (los 50 cuyo coste más cambia, también los que ya no se piden).
         """
         lunes = pd.Timestamp(semana)
         t = self.tienda._tabla(lunes)
         anterior = self._anterior(lunes)
         if anterior is None:
-            t = t.assign(pedido_anterior=None, cambio=0.0)
+            t = t.assign(pedido_anterior=None, diferencia=None)
         else:
             antes = anterior.set_index("codigo_producto")
             t = t.assign(
                 pedido_anterior=t.codigo_producto.map(antes.pedido).astype(int),
-                cambio=(t.coste - t.codigo_producto.map(antes.coste)).abs(),
+                diferencia=(t.coste - t.codigo_producto.map(antes.coste)).round(2),
             )
         t = t.sort_values(["coste", "codigo_producto"], ascending=[False, True])
         con_pedido = t[t.pedido > 0]
         if ver == "aviso":
             t = con_pedido[con_pedido.aviso != "ninguno"]
-        elif ver == "caros":
+        elif ver == "gasto":
             acumulado = con_pedido.coste.cumsum() - con_pedido.coste
-            t = con_pedido[acumulado < con_pedido.coste.sum() / 2]
+            t = con_pedido[acumulado < GASTO * con_pedido.coste.sum()]
         elif ver == "cambian":
+            t = t.assign(cambio=t.diferencia.astype(float).abs())
             t = t[t.cambio > 0].sort_values(["cambio", "codigo_producto"], ascending=[False, True])
             t = t.head(CAMBIOS)
         elif ver == "todo":
             t = con_pedido
         else:
             raise ValueError(f"No existe el filtro «{ver}»")
-        columnas = ["codigo_producto", "nombre", "pedido", "stock", "coste", "pedido_anterior", "aviso"]
+        columnas = ["codigo_producto", "nombre", "pedido", "stock", "coste"]
+        columnas += ["pedido_anterior", "diferencia", "aviso"]
         return filas(t, columnas)
 
     def _anterior(self, lunes):

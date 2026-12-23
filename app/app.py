@@ -201,6 +201,10 @@ def al_buscar():
     st.session_state.buscar = None
 
 
+def con_signo(formato, v):
+    return ("+" if v > 0 else "−" if v < 0 else "") + formato(abs(v))
+
+
 def tabla_productos(filas, columnas, clave):
     """Tabla con los títulos y ayudas de `columnas`. Al pulsar una celda se explica ese pedido."""
     codigos = [f["codigo_producto"] for f in filas]
@@ -208,8 +212,10 @@ def tabla_productos(filas, columnas, clave):
     # Con este formato los números siguen el idioma elegido y las columnas se ordenan como números.
     decimales = {"coste": 2, "valor_exceso": 2}
     formato = {c: partial(numero, decimales=decimales.get(c, 0)) for c in t.select_dtypes("number")}
+    if "diferencia" in t:
+        formato["diferencia"] = partial(con_signo, partial(numero, decimales=2))
     # En el móvil el nombre se recorta, para que las cantidades se vean sin deslizar.
-    anchos = {"nombre": 150, "pedido": 80, "stock": 85, "exceso": 75} if movil else {}
+    anchos = {"nombre": 150, "diferencia": 100, "pedido": 80, "stock": 85, "exceso": 75} if movil else {}
     st.dataframe(
         t.style.format(formato),
         hide_index=True,
@@ -287,15 +293,21 @@ def bloque_pedido(semana, avisos):
         on_change=al_buscar,
     )
     hay_anterior = panel.cambios(semana) is not None
-    filtro = st.segmented_control(
+    filtros = ["todo", "aviso", "gasto"] + (["cambian"] if hay_anterior else [])
+    fila = st.container(horizontal=True)
+    filtro = fila.segmented_control(
         _("f_mostrar"),
-        ["todo", "aviso", "caros"] + (["cambian"] if hay_anterior else []),
+        filtros,
         default="todo",
         required=True,
         format_func=lambda f: _(f"filtro_{f}"),
         key=f"filtro-{hay_anterior}",
         label_visibility="collapsed",
     )
+    with fila.popover(_("ayuda"), icon=":material/help:", type="tertiary"):
+        st.markdown(f"**{_('ayuda_titulo')}**")
+        st.markdown("\n".join(f"- **{_(f'filtro_{f}')}:** {_(f'ayuda_{f}')}" for f in filtros))
+        st.caption(_("ayuda_descarga"))
     productos = panel.pedido(semana, filtro)
     st.markdown(_(f"n_{filtro}", n=numero(len(productos))))
     columnas = {
@@ -309,7 +321,12 @@ def bloque_pedido(semana, avisos):
     if not hay_anterior:
         del columnas["pedido_anterior"]
     if productos:
-        tabla_productos(productos, columnas, f"pedido-{semana:%Y%m%d}-{filtro}")
+        visibles = columnas
+        if filtro == "cambian":  # la diferencia, junto a las dos cantidades que la explican
+            orden = ("nombre", "diferencia", "pedido", "pedido_anterior", "stock", "coste", "codigo_producto")
+            todas = {**columnas, "diferencia": ("diferencia_coste", "diferencia_coste_ayuda")}
+            visibles = {c: todas[c] for c in orden}
+        tabla_productos(productos, visibles, f"pedido-{semana:%Y%m%d}-{filtro}")
     archivo = pd.DataFrame(panel.pedido(semana))[list(columnas)]
     archivo.columns = [_(titulo) for titulo, ayuda in columnas.values()]
     # Con los separadores de cada idioma, para que Excel lo abra en columnas.
@@ -498,7 +515,6 @@ d = r["datos"]
 pestanas = st.tabs([_("t_pedido"), _("t_sobra"), _("t_acierta")], key="pestana")
 with pestanas[0]:
     cambios = panel.cambios(semana)
-    con_signo = lambda formato, v: ("+" if v > 0 else "−" if v < 0 else "") + formato(abs(v))  # noqa: E731
     tarjetas(
         {
             "coste_pedido": libras(d["coste"]),

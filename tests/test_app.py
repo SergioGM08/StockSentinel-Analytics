@@ -138,7 +138,7 @@ def test_una_semana_que_no_existe_en_la_direccion_abre_la_ultima():
 
 
 def test_filtros_del_pedido(web, tienda):
-    esperado = {"aviso": 43, "caros": 54, "cambian": 50, "todo": 603}
+    esperado = {"aviso": 43, "gasto": 163, "cambian": 50, "todo": 603}
     for filtro, productos in esperado.items():
         web.segmented_control(key="filtro-True").set_value(filtro).run()
         assert not web.exception

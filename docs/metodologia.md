@@ -764,8 +764,10 @@ El pedido del 28-11-2011 tiene 603 productos. Tres filtros lo acortan:
 | Filtro | Qué enseña | 28-11-2011 |
 | --- | --- | --- |
 | Con aviso | Los urgentes y los que están en riesgo | 43 |
-| Los más caros | Los de más coste, hasta sumar la mitad del pedido | 54 |
-| Los que más cambian | Los 50 cuyo coste más cambia respecto al lunes anterior, también los que dejan de pedirse | 50 |
+| Mayor gasto | Los de más coste, hasta sumar el 80 % del pedido (Pareto) | 163, el 27 % |
+| Los que más cambian | Los 50 cuyo coste más cambia respecto al lunes anterior, también los que dejan de pedirse. La tabla enseña la diferencia en libras | 50 |
+
+Un botón de ayuda explica cada filtro.
 
 La primera semana que se ofrece, la del 19-9-2011, no tiene comparación: la anterior empieza con el almacén lleno y no pide nada.
 

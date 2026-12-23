@@ -746,7 +746,7 @@ Los 981 productos regulares suman el 46,3 % del importe vendido en la prueba. Lo
 
 $$13 \le T - f_i + 1 \le 52 \quad\text{y}\quad \frac{\#\{t \in [f_i, T] : y_{i,t} > 0\}}{T - f_i + 1} \ge 0{,}75$$
 
-Es la misma exigencia de venta que en los regulares, con menos historia. Son **353 productos** y el 20,9 % del importe. Con ellos, la previsión cubre el **67,3 %**.
+Es la misma exigencia de venta que en los regulares, con menos historia. Son **353 productos** y el 20,9 % del importe. Con ellos, la previsión cubre el **67,3 %**. Los más recientes se añaden [más abajo](#productos-recientes-y-lanzamientos).
 
 > **Esta ampliación se decidió después de ver los resultados de la prueba con los 981 regulares.** El método y los parámetros se eligieron solo con semanas anteriores al 12-9-2011 y se guardaron en el commit `e0c542c` antes de calcular ningún resultado de los nuevos en la prueba. Aun así, no es una prueba tan limpia como la primera, y por eso sus cifras van siempre aparte.
 
@@ -807,18 +807,59 @@ Tampoco se ve que menos historia dé más error: 49,3 % en los 180 productos con
 - **«Set of 3 Regency Cake Tins»**, 14 semanas de historia al empezar la prueba. El 19-9-2011 el modelo fija un nivel de 825, hay 639 y pide 186. La regla fija 959, tiene 661 y pide 298. En las 12 semanas no faltó con ninguna de las dos.
 - **«Rabbit Night Light»**, 18 semanas, es el caso contrario: vendió 14.523 unidades en la prueba, y faltaron 4.954 con el modelo y 4.024 con la regla. Ningún método anticipó el salto.
 
+### Productos recientes y lanzamientos
+
+Quedaban 345 productos con menos de 13 semanas de historia al empezar la prueba o lanzados durante ella. No se pueden prever desde el primer lunes, así que **cada uno entra durante el periodo**: el primer lunes en que reúne 6 semanas de historia y ha vendido en el 75 % o más de ellas (D-37). Seis es lo que necesita la regla simple para calcular su media.
+
+| 345 productos | Parte del importe de la prueba |
+| --- | --- |
+| Entran 240, ventas desde que entran | **8,2 %** |
+| Esos 240, ventas antes de entrar | 6,5 % |
+| Los 105 que no llegan a entrar | 1,2 % |
+
+Con los tres grupos, la previsión cubre el **75,4 %** de las ventas de la prueba. El primer pedido de un lanzamiento sigue siendo una decisión de la tienda.
+
+El método se eligió con los mismos dos ensayos, en los que entran 121 y 226 productos, y se guardó en el commit `bff8ef5` antes de calcular ningún resultado de este grupo en la prueba:
+
+| Previsión | Error a 1 semana | Error a 2 semanas |
+| --- | --- | --- |
+| Media de 6 semanas | 64,2 % | 55,5 % |
+| LightGBM entrenado solo con los regulares | 57,0 % | 50,4 % |
+| LightGBM entrenado con regulares y nuevos | 56,3 % | 49,3 % |
+| LightGBM entrenado con todos | 56,0 % | 49,0 % |
+| **LightGBM entrenado con todos, con la edad del producto** | **55,2 %** | **47,7 %** |
+
+La edad son las semanas desde la primera venta, hasta 52. Mejora en los dos ensayos y a los dos plazos (D-38). El ajuste del pedido da un colchón del 130 % para la regla simple y el cuantil 0,95 para el modelo (D-39).
+
+Resultado en la prueba, solo con los 240 que entran y desde que entran:
+
+| | Regla simple | Modelo |
+| --- | --- | --- |
+| Error a 1 semana (1.544 casos) | 55,0 % | **47,8 %** (gana en 9 de 12 semanas) |
+| Error a 2 semanas (1.304 casos) | 46,9 % | **40,9 %** (gana en 9 de 11) |
+| Stock medio, a precio de coste | 40.833 £ | **37.607 £ (−8 %)** |
+| Semanas con ventas en las que no faltó nada | 95,7 % | **96,4 %** |
+| Unidades servidas | 96,2 % | **96,6 %** |
+| Coste de mantener stock y margen perdido, 12 semanas | 6.757 £ | 6.809 £ |
+
+El modelo prevé bastante mejor que la regla y necesita algo menos de stock, con el mismo coste.
+
+Ejemplo, «Set 12 Colour Pencils Dolly Girl»: entra el 31-10-2011. El 14-11 el modelo fija un nivel de 663, hay 546 y pide 117. La regla fija 1.068, tiene 942 y pide 126. No faltó con ninguna de las dos.
+
 ### Comprobaciones
 
 - **Los regulares no cambian:** al repetir el examen de la 1.4 con el código nuevo, sus archivos de resultados salen idénticos.
 - **Mismo criterio que dbt:** al formar los grupos el 12-9-2011 salen los mismos 981 regulares que en `dim_producto`.
-- **Sin mirar al futuro:** un test cambia todas las ventas desde el primer lunes y comprueba que ni el grupo, ni el precio, ni la previsión de ese lunes se mueven.
-- **Cifras publicadas:** un test rehace el stock, el servicio y el coste a partir de `resultados/pedidos_nuevos.parquet`.
+- **Sin mirar al futuro:** un test cambia todas las ventas desde el primer lunes y comprueba que ni el grupo, ni el precio, ni la previsión de ese lunes se mueven. Otro hace lo mismo con los recientes, a mitad del periodo.
+- **Cifras publicadas:** los tests rehacen el stock, el servicio y el coste a partir de `resultados/pedidos_nuevos.parquet` y `pedidos_recientes.parquet`.
 
 ### Limitaciones
 
 - **No es una prueba cerrada**, por lo explicado arriba.
-- **Un tercio de las ventas sigue fuera:** los nuevos con menos de 13 semanas o que venden en menos del 75 % de ellas, los lanzados durante la prueba y los esporádicos.
+- **Una cuarta parte de las ventas sigue fuera:** los productos que venden a saltos, antiguos (11,6 %) o nuevos (5,2 %), y las primeras semanas de cada lanzamiento.
+- **Stock al entrar:** se supone que cada producto reciente entra con el almacén en su primer nivel objetivo, como los demás al empezar la prueba.
 - **Limpieza con datos posteriores:** los ensayos usan la limpieza de la 1.1, que aprovecha todas las semanas anteriores a la prueba para decidir qué pedidos grandes son habituales y qué es una semana normal.
+- **Grupos distintos:** las cifras de nuevos y recientes no se pueden comparar entre sí como si solo cambiara la edad. También cambian los productos y las semanas.
 - **Todavía no están en la web ni en las consultas.** Las tablas tienen las mismas columnas que las de los regulares para poder añadirlos. Falta decidir su fiabilidad, porque no tienen 25 lunes anteriores con los que medirla (D-31).
 
 ## Registro de decisiones
@@ -860,3 +901,6 @@ Tampoco se ve que menos historia dé más error: 49,3 % en los 180 productos con
 | D-34 | Prever también los productos nuevos: de 13 a 52 semanas de historia y venta en el 75 % o más de ellas. Sus cifras se publican aparte | Son 353 productos y el 20,9 % de las ventas de la prueba. Se decidió después de abrirla, así que no se mezclan con los 981. Decidido por Sergio |
 | D-35 | Preverlos con un LightGBM entrenado con regulares y nuevos a la vez, sin tocar el de los regulares | Menor error a los dos plazos en dos ensayos anteriores a la prueba, aunque por poco |
 | D-36 | Pedido de los nuevos: cuantil 0,95; la regla simple usa un colchón del 160 % | Menor valor de cada método que llegó al objetivo en esos ensayos, como en la D-22 |
+| D-37 | Prever también los productos con menos de 13 semanas y los lanzados durante el periodo, cada uno desde el primer lunes en que reúne 6 semanas de historia con venta en el 75 % o más | Seis semanas es lo mínimo para calcular la regla simple con la que se compara. Suben la cobertura al 75,4 %. Sus cifras van aparte. Decidido por Sergio |
+| D-38 | Preverlos con un LightGBM entrenado con todos los productos y con la edad como variable | Menor error a los dos plazos en los dos ensayos anteriores a la prueba |
+| D-39 | Pedido de los recientes: cuantil 0,95; la regla simple usa un colchón del 130 % | Menor valor de cada método que llegó al objetivo en esos ensayos, como en la D-22 |

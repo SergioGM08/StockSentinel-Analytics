@@ -21,7 +21,7 @@ La idea: no pedir «lo que se espera vender», sino **lo que hace falta para que
 
 > **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya están las consultas que usará el asistente y sigue la web con el pedido de la semana. La previsión cubre además 353 [productos nuevos](#productos-nuevos) ([hoja de ruta](#hoja-de-ruta)).
+**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya están las consultas que usará el asistente y sigue la web con el pedido de la semana. La previsión cubre además 593 [productos nuevos o recientes](#productos-nuevos) ([hoja de ruta](#hoja-de-ruta)).
 
 ---
 
@@ -62,17 +62,20 @@ En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
 
 #### Productos nuevos
 
-Los 981 regulares tienen al menos un año de historia y suman el 46 % de las ventas de la prueba. Con 353 productos nuevos, de 13 a 52 semanas de historia, la previsión llega al **67 %**. Sus cifras van aparte:
+Los 981 regulares tienen al menos un año de historia y suman el 46 % de las ventas de la prueba. Con dos grupos más, la previsión llega al **75 %**:
 
-| 353 productos nuevos, 12 semanas | Regla simple | Modelo |
-|---|---|---|
-| **Error de la previsión** | 52,7 % | **50,3 %** |
-| **Stock medio** | 101.050 £ | **91.934 £ (−9 %)** |
-| **Semanas sin faltas** | 94,6 % | **96,3 %** |
-| **Unidades servidas** | **95,3 %** | 94,7 % |
-| **Coste total** | 32.773 £ | 31.629 £ |
+- **Nuevos:** 353 productos, de 13 a 52 semanas de historia.
+- **Recientes:** 240 productos con menos historia o lanzados durante la prueba. Cada uno entra al reunir 6 semanas.
 
-El modelo mejora a la regla, pero menos que en los regulares, y el coste es parecido. **Esta ampliación se decidió después de ver los resultados de los 981.** El método se eligió solo con semanas anteriores a la prueba ([detalle](docs/metodologia.md#22b-productos-nuevos)).
+| 12 semanas | Nuevos: regla | Nuevos: modelo | Recientes: regla | Recientes: modelo |
+|---|---|---|---|---|
+| **Error de la previsión** | 52,7 % | **50,3 %** | 55,0 % | **47,8 %** |
+| **Stock medio** | 101.050 £ | **91.934 £ (−9 %)** | 40.833 £ | **37.607 £ (−8 %)** |
+| **Semanas sin faltas** | 94,6 % | **96,3 %** | 95,7 % | **96,4 %** |
+| **Unidades servidas** | **95,3 %** | 94,7 % | 96,2 % | **96,6 %** |
+| **Coste total** | 32.773 £ | 31.629 £ | 6.757 £ | 6.809 £ |
+
+El modelo necesita menos stock que la regla, aunque la ventaja es menor que en los regulares, y el coste es parecido. **Esta ampliación se decidió después de ver los resultados de los 981**, y por eso va aparte. El método se eligió solo con semanas anteriores a la prueba ([detalle](docs/metodologia.md#22b-productos-nuevos)).
 
 #### Cómo se ha medido (sin hacer trampa)
 
@@ -173,7 +176,7 @@ En Linux o macOS cambian dos líneas: `python3.13 -m venv .venv` y `source .venv
 
 ### Ejecución
 
-Desde la raíz del proyecto, en este orden. Todo junto tarda unos 45 minutos; casi todo se va en los siete pasos que entrenan el modelo.
+Desde la raíz del proyecto, en este orden. Todo junto tarda aproximadamente una hora; casi todo se va en los nueve pasos que entrenan el modelo.
 
 ```powershell
 python src/descargar.py           # descarga los datos y elimina el identificador de cliente
@@ -192,6 +195,8 @@ python src/examen_final.py        # resultado en las 12 semanas de prueba
 python src/preparar_consultas.py  # previsiones y fiabilidad que leen las consultas
 python src/validar_nuevos.py      # elige el método de los productos nuevos sin mirar la prueba
 python src/examen_nuevos.py       # resultado de los productos nuevos, aparte
+python src/validar_recientes.py   # lo mismo para los recientes y los lanzamientos
+python src/examen_recientes.py    # resultado de los recientes, aparte
 python src/sensibilidad_plazo.py  # qué cambia si el pedido tarda 4 semanas
 python src/graficos.py            # gráficos de docs/img/
 python -m pytest tests            # tests de la previsión, la simulación y las consultas
@@ -268,7 +273,7 @@ The idea: do not order "what we expect to sell", but **what it takes for nothing
 
 > Code, comments and detailed documentation are in Spanish.
 
-**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the queries the assistant will use are ready, and the web app with the weekly order comes next. The forecast also covers 353 [new products](#new-products) ([roadmap](#roadmap)).
+**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the queries the assistant will use are ready, and the web app with the weekly order comes next. The forecast also covers 593 [new or recent products](#new-products) ([roadmap](#roadmap)).
 
 ---
 
@@ -309,17 +314,20 @@ Neither method ran out of bags during the 12 weeks.
 
 #### New products
 
-The 981 regular products have at least a year of history and make up 46% of test sales. Adding 353 new products, with 13 to 52 weeks of history, takes the forecast to **67%**. Their figures are kept separate:
+The 981 regular products have at least a year of history and make up 46% of test sales. Two more groups take the forecast to **75%**:
 
-| 353 new products, 12 weeks | Simple rule | Model |
-|---|---|---|
-| **Forecast error** | 52.7% | **50.3%** |
-| **Average stock** | £101,050 | **£91,934 (−9%)** |
-| **Weeks without stockouts** | 94.6% | **96.3%** |
-| **Units served** | **95.3%** | 94.7% |
-| **Total cost** | £32,773 | £31,629 |
+- **New:** 353 products, with 13 to 52 weeks of history.
+- **Recent:** 240 products with less history or launched during the test. Each one joins once it has 6 weeks.
 
-The model beats the rule, but by less than for regular products, and the cost is similar. **This extension was decided after seeing the results for the 981.** The method was chosen only with weeks before the test ([details, in Spanish](docs/metodologia.md#22b-productos-nuevos)).
+| 12 weeks | New: rule | New: model | Recent: rule | Recent: model |
+|---|---|---|---|---|
+| **Forecast error** | 52.7% | **50.3%** | 55.0% | **47.8%** |
+| **Average stock** | £101,050 | **£91,934 (−9%)** | £40,833 | **£37,607 (−8%)** |
+| **Weeks without stockouts** | 94.6% | **96.3%** | 95.7% | **96.4%** |
+| **Units served** | **95.3%** | 94.7% | 96.2% | **96.6%** |
+| **Total cost** | £32,773 | £31,629 | £6,757 | £6,809 |
+
+The model needs less stock than the rule, although the advantage is smaller than for regular products, and the cost is similar. **This extension was decided after seeing the results for the 981**, so it is kept separate. The method was chosen only with weeks before the test ([details, in Spanish](docs/metodologia.md#22b-productos-nuevos)).
 
 #### How it was measured (no cheating)
 
@@ -406,7 +414,7 @@ The source of each one, and what happens if it is wrong, is in the [methodology]
 
 ### Running it
 
-Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about 45 minutes, almost all of it in the seven steps that train the model.
+Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marcha](#puesta-en-marcha-windows) and run the commands in [Ejecución](#ejecución), in that order. The whole run takes about an hour, almost all of it in the nine steps that train the model.
 
 ### Roadmap
 

@@ -58,7 +58,9 @@ def detallar_pedidos(ventas, lunes, precio, regla, modelo, prevision):
 
 def detallar_simulacion(ventas, lunes, precio, politicas, prevision):
     """Una fila por lunes y producto con lo que hace cada política."""
-    demanda = ventas.unidades.loc[lunes]
+    productos = ventas.unidades.columns
+    demanda = pd.DataFrame(politicas["modelo"]["demanda"], lunes, productos)
+    demanda = demanda.rename_axis(index="semana", columns="codigo_producto")
     columnas = {"ventas_reales": demanda, "prevision_2_semanas": prevision.round(1)}
     for nombre in ("modelo", "regla"):
         sim = politicas[nombre]

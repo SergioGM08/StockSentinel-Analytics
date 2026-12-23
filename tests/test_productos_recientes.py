@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import pedido as d
 import prevision as p
 import productos_recientes as r
+import viabilidad as v
 
 SEMANAS = pd.date_range("2009-11-30", periods=100, freq="7D")
 INICIO = SEMANAS[88]
@@ -68,3 +69,19 @@ def test_la_simulacion_empieza_al_entrar():
     entero = d.simular(demanda[:, :1], niveles[:, :1])
     for medida, matriz in entero.items():
         np.testing.assert_array_equal(sim[medida][:, :1], matriz)
+
+
+@pytest.mark.parametrize(
+    ("politica", "stock", "servicio", "coste"),
+    [("modelo", 37_607, 0.964, 6_809), ("regla", 40_833, 0.957, 6_757)],
+)
+def test_las_cifras_publicadas_salen_de_la_tabla_de_pedidos(politica, stock, servicio, coste):
+    tabla = pd.read_parquet(v.RAIZ / "resultados" / "pedidos_recientes.parquet")
+    matriz = lambda c: tabla.pivot(index="semana", columns="codigo_producto", values=c)  # noqa: E731
+    niveles = matriz(f"objetivo_{politica}")
+    sim = r.simular(matriz("ventas_reales"), niveles, niveles.notna())
+    resumen = d.resumir(sim, tabla.groupby("codigo_producto").precio.first())
+    assert niveles.shape == (12, 240)
+    assert resumen["stock_medio"] == pytest.approx(stock, abs=1)
+    assert resumen["servicio"] == pytest.approx(servicio, abs=0.0005)
+    assert resumen["coste_total"] == pytest.approx(coste, abs=1)

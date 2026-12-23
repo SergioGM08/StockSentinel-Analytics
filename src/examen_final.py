@@ -21,6 +21,11 @@ def examen_prevision(ventas, lunes, horizonte):
     media = p.media_previa(ventas.unidades, p.SEMANAS_MEDIA).loc[lunes] * horizonte
     modelo = p.prever(ventas, horizonte, lunes)
     p95 = p.prever(ventas, horizonte, lunes, cuantil=d.CUANTIL_ELEGIDO)
+    return medir_prevision(real, media, modelo, p95)
+
+
+def medir_prevision(real, media, modelo, p95):
+    """Error del modelo y de la media, en total y por semana."""
     por_semana = lambda f: (real - f).abs().sum(axis=1) / real.sum(axis=1)  # noqa: E731
     return {
         "casos": int(real.size),
@@ -29,20 +34,25 @@ def examen_prevision(ventas, lunes, horizonte):
         "sesgo_media_6": media.sum().sum() / real.sum().sum() - 1,
         "sesgo_modelo": modelo.sum().sum() / real.sum().sum() - 1,
         "semanas_en_que_gana_el_modelo": int((por_semana(modelo) < por_semana(media)).sum()),
-        "semanas": len(lunes),
+        "semanas": len(real),
         "casos_por_debajo_del_p95": float((real <= p95).mean().mean()),
         "error_por_semana": {
             f"{s:%Y-%m-%d}": [round(a, 4), round(b, 4)]
-            for s, a, b in zip(lunes, por_semana(media), por_semana(modelo))
+            for s, a, b in zip(real.index, por_semana(media), por_semana(modelo))
         },
     }
 
 
 def tabla_pedidos(ventas, lunes, precio):
-    demanda = ventas.unidades.loc[lunes]
     regla = d.niveles_regla(ventas, lunes)[d.COLCHON_ELEGIDO]
     modelo = d.niveles_modelo(ventas, lunes, [d.CUANTIL_ELEGIDO])[d.CUANTIL_ELEGIDO]
     prevision = p.prever(ventas, d.PLAZO + 1, lunes)
+    return detallar_pedidos(ventas, lunes, precio, regla, modelo, prevision)
+
+
+def detallar_pedidos(ventas, lunes, precio, regla, modelo, prevision):
+    """Una fila por lunes y producto con lo que hace cada política."""
+    demanda = ventas.unidades.loc[lunes]
     columnas = {"ventas_reales": demanda, "prevision_2_semanas": prevision.round(1)}
     for nombre, niveles in {"modelo": modelo, "regla": regla}.items():
         sim = d.simular(demanda, niveles)

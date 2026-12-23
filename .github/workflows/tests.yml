@@ -38,3 +38,21 @@ jobs:
         run: python src/comprobar_muestra.py
       - name: Tests de la previsión y la simulación
         run: python -m pytest tests
+
+  # La web se prueba aparte, con las mismas dependencias con las que se publica.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: app/requirements.txt
+      - name: Instalar las dependencias de la web
+        run: pip install -r app/requirements.txt pytest==9.1.1
+      - name: Tests de la web y las consultas
+        run: python -m pytest tests/test_app.py tests/test_panel.py tests/test_consultas.py

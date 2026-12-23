@@ -21,7 +21,7 @@ La idea: no pedir «lo que se espera vender», sino **lo que hace falta para que
 
 > **Extensión de [StockSentinel](https://github.com/SergioGM08/StockSentinel).** Aquel proyecto resolvió la previsión y la política de pedido con un informe en Power BI. Este lleva la misma idea a otros datos y añade la parte de ingeniería: SQL, dbt, tests de datos y ejecución automática.
 
-**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya están las consultas que usará el asistente y sigue la web con el pedido de la semana ([hoja de ruta](#hoja-de-ruta)).
+**Estado:** primera entrega terminada (datos, previsión, pedido, tests y Databricks). Segunda en marcha: ya está hecha la [web con el pedido de la semana](#la-web) y sigue el asistente ([hoja de ruta](#hoja-de-ruta)).
 
 ---
 
@@ -77,7 +77,7 @@ En las 12 semanas no faltó ninguna bolsa con ninguno de los dos métodos.
 | **Preparación** | Python | SQL con dbt, en DuckDB y en Databricks, con el motivo de cada exclusión |
 | **Comprobación** | Tests de Python | 39 tests de datos, comparación de dbt con Python y ejecución automática en GitHub |
 | **Previsión** | Cuatro modelos comparados | Un LightGBM adaptado a menos historia |
-| **Presentación** | Informe en Power BI | Web con asistente (segunda entrega, pendiente) |
+| **Presentación** | Informe en Power BI | Web con el pedido de la semana; asistente pendiente |
 
 Las cifras de los dos proyectos no se pueden comparar: cambian los datos, el periodo y los supuestos.
 
@@ -89,7 +89,7 @@ flowchart LR
     B --> C[Modelo en estrella<br/>y métricas]
     C --> D[Previsión<br/>LightGBM]
     D --> E[Pedido semanal<br/>y simulación]
-    E --> G[Consultas<br/>del asistente]
+    E --> G[Consultas] --> H[Web<br/>Streamlit]
     B -.-> F[Exclusiones<br/>con su motivo]
 ```
 
@@ -98,6 +98,28 @@ flowchart LR
 3. **Previsión** (`src/prevision.py`): un único modelo aprende de los 981 productos a la vez.
 4. **Pedido** (`src/pedido.py`): cada lunes se pide hasta el nivel que las ventas de dos semanas solo superarían 5 de cada 100 veces.
 5. **Consultas** (`app/consultas.py`): seis funciones que responden a preguntas como «¿qué pasa si pido la mitad?». El asistente elegirá una y explicará el resultado, sin calcular nada por su cuenta ([detalle](docs/metodologia.md#21-consultas-del-asistente)).
+6. **Web** (`app/app.py`): enseña el pedido, lo que sobra y si la previsión acertó, en español o en inglés.
+
+### La web
+
+Se abre en la última semana de la prueba y tiene tres pestañas ([detalle](docs/metodologia.md#22-web-del-pedido)):
+
+- **Pedido:** lo que cuesta, qué se puede agotar antes de que llegue y qué hay que pedir, comparado con la semana anterior.
+- **Lo que sobra:** los productos con más stock del necesario.
+- **¿Acierta?:** lo que decía la web cada lunes frente a lo que pasó después, también cuando falló.
+
+Al pulsar un producto se ven sus ventas, de dónde sale su cantidad y qué pasaría si se pidiera otra. Dos interruptores cambian el idioma y el modo oscuro o claro.
+
+![Web con el pedido de la semana](docs/img/web_pedido.png)
+
+Para abrirla en tu ordenador, en un entorno aparte. No hace falta ejecutar antes el resto del proyecto:
+
+```powershell
+py -3.13 -m venv .venv-web
+.venv-web\Scripts\Activate.ps1
+pip install -r app/requirements.txt
+streamlit run app/app.py
+```
 
 ### La previsión y el pedido
 
@@ -117,7 +139,7 @@ flowchart LR
 
 | Cuándo | Qué se ejecuta |
 |---|---|
-| En cada cambio | dbt, tests y comparaciones con una [muestra del 3 %](tests/datos/README.md) |
+| En cada cambio | dbt, tests y comparaciones con una [muestra del 3 %](tests/datos/README.md), y los tests de la web |
 | Si cambia algo que puede afectar a la limpieza | dbt y las comparaciones con los datos completos |
 
 Se introdujeron siete errores a propósito: la muestra detectó 4 y los datos completos, los 7 ([detalle](docs/metodologia.md#15-tests-automáticos)).
@@ -176,9 +198,10 @@ python src/validar_modelos.py     # elige el modelo sin mirar la prueba
 python src/calibrar_pedido.py     # ajusta el pedido sin mirar la prueba
 python src/examen_final.py        # resultado en las 12 semanas de prueba
 python src/preparar_consultas.py  # previsiones y fiabilidad que leen las consultas
+python src/exportar_historial.py  # ventas por semana que dibuja la web
 python src/sensibilidad_plazo.py  # qué cambia si el pedido tarda 4 semanas
 python src/graficos.py            # gráficos de docs/img/
-python -m pytest tests            # tests de la previsión, la simulación y las consultas
+python -m pytest tests            # tests de la previsión, la simulación, las consultas y la web
 ```
 
 ### Estructura
@@ -186,10 +209,10 @@ python -m pytest tests            # tests de la previsión, la simulación y las
 ```
 .github/workflows/  # tests automáticos
 dbt/                # limpieza, modelo en estrella, métricas y tests de datos
-app/                # consultas del asistente
+app/                # web y consultas
 src/                # descarga, comprobaciones, previsión, pedido y gráficos
 tests/              # tests de Python y muestra de datos
-resultados/         # cifras, pedidos y previsiones de la prueba
+resultados/         # cifras, pedidos, previsiones y ventas que lee la web
 docs/               # metodología, decisiones y cierre de cada minifase
 data/               # datos completos y base de datos (no se versiona)
 ```
@@ -206,7 +229,8 @@ data/               # datos completos y base de datos (no se versiona)
 | 1.6 dbt en Databricks | ✅ [Cierre](docs/cierres/06-1.6-dbt-en-databricks.md) |
 | 1.7 Primera publicación | ✅ [Cierre](docs/cierres/07-1.7-primera-publicacion.md) |
 | 2.1 Consultas del asistente | ✅ [Cierre](docs/cierres/08-2.1-consultas-del-asistente.md) |
-| 2.2 a 2.7 Web con el pedido, asistente y aviso semanal | Pendiente |
+| 2.2 Web del pedido | Hecha, falta publicarla · [Cierre](docs/cierres/09-2.2-web-del-pedido.md) |
+| 2.3 a 2.7 Asistente, evaluación y aviso semanal | Pendiente |
 
 ### Documentación
 
@@ -229,7 +253,7 @@ Este proyecto los limpia y adapta. El archivo original no se incluye en el repos
 
 ### Tecnologías
 
-Python 3.13 · SQL · dbt · DuckDB · Databricks · pandas · LightGBM · pytest · GitHub Actions
+Python 3.13 · SQL · dbt · DuckDB · Databricks · pandas · LightGBM · Streamlit · pytest · GitHub Actions
 
 ### Licencia
 
@@ -251,7 +275,7 @@ The idea: do not order "what we expect to sell", but **what it takes for nothing
 
 > Code, comments and detailed documentation are in Spanish.
 
-**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the queries the assistant will use are ready, and the web app with the weekly order comes next ([roadmap](#roadmap)).
+**Status:** first release finished (data, forecast, order, tests and Databricks). Second one under way: the [web app with the weekly order](#the-web-app) is built and the assistant comes next ([roadmap](#roadmap)).
 
 ---
 
@@ -307,7 +331,7 @@ Neither method ran out of bags during the 12 weeks.
 | **Preparation** | Python | SQL with dbt, on DuckDB and Databricks, with a reason for every exclusion |
 | **Checks** | Python tests | 39 data tests, dbt compared with Python, and automated runs on GitHub |
 | **Forecast** | Four models compared | One LightGBM adapted to a shorter history |
-| **Presentation** | Power BI report | Web app with an assistant (second release, pending) |
+| **Presentation** | Power BI report | Web app with the weekly order; assistant pending |
 
 The figures of the two projects cannot be compared: the data, the period and the assumptions are different.
 
@@ -319,7 +343,7 @@ flowchart LR
     B --> C[Star schema<br/>and metrics]
     C --> D[Forecast<br/>LightGBM]
     D --> E[Weekly order<br/>and simulation]
-    E --> G[Assistant<br/>queries]
+    E --> G[Queries] --> H[Web app<br/>Streamlit]
     B -.-> F[Exclusions<br/>with their reason]
 ```
 
@@ -328,6 +352,21 @@ flowchart LR
 3. **Forecast** (`src/prevision.py`): a single model learns from all 981 products at once.
 4. **Order** (`src/pedido.py`): every Monday, stock is filled up to the level that two weeks of sales would exceed only 5 times in 100.
 5. **Queries** (`app/consultas.py`): six functions that answer questions such as "what if I order half?". The assistant will pick one and explain the result, without calculating anything itself ([details, in Spanish](docs/metodologia.md#21-consultas-del-asistente)).
+6. **Web app** (`app/app.py`): shows the order, the overstock and whether the forecast was right, in Spanish or English.
+
+### The web app
+
+It opens on the last test week and has three tabs ([details, in Spanish](docs/metodologia.md#22-web-del-pedido)):
+
+- **Order:** what it costs, what may run out before it arrives and what to order, compared with the previous week.
+- **Overstock:** the products with more stock than needed.
+- **Does it get it right?:** what the site said every Monday against what happened next, including when it was wrong.
+
+Clicking a product shows its sales, where its amount comes from and what would happen with a different one. Two switches change the language and dark or light mode.
+
+![Web app with the weekly order](docs/img/web_pedido_en.png)
+
+To open it on your computer, in a separate environment and without running the rest of the project: `pip install -r app/requirements.txt` and `streamlit run app/app.py`.
 
 ### The forecast and the order
 
@@ -347,7 +386,7 @@ flowchart LR
 
 | When | What runs |
 |---|---|
-| On every change | dbt, tests and comparisons on a [3% sample](tests/datos/README.md) |
+| On every change | dbt, tests and comparisons on a [3% sample](tests/datos/README.md), plus the web app tests |
 | When a change can affect the cleaning | dbt and the comparisons on the full data |
 
 Seven errors were introduced on purpose: the sample caught 4 and the full data caught all 7 ([details, in Spanish](docs/metodologia.md#15-tests-automáticos)).
@@ -389,7 +428,8 @@ Requires Python 3.13 and git. Set up the environment as shown in [Puesta en marc
 | 1.6 dbt on Databricks | ✅ |
 | 1.7 First release | ✅ |
 | 2.1 Assistant queries | ✅ |
-| 2.2 to 2.7 Web app with the order, assistant and weekly alert | Pending |
+| 2.2 Web app with the order | Built, not published yet |
+| 2.3 to 2.7 Assistant, evaluation and weekly alert | Pending |
 
 ### Limitations
 
@@ -406,7 +446,7 @@ This project cleans and adapts the data. The original file is not included, only
 
 ### Tech stack
 
-Python 3.13 · SQL · dbt · DuckDB · Databricks · pandas · LightGBM · pytest · GitHub Actions
+Python 3.13 · SQL · dbt · DuckDB · Databricks · pandas · LightGBM · Streamlit · pytest · GitHub Actions
 
 ### License
 

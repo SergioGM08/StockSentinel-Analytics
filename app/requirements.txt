@@ -1,0 +1,6 @@
+# Solo lo que usa la web. Streamlit Community Cloud busca este archivo junto a app/app.py antes que
+# el de la raíz, así que no instala dbt ni LightGBM. La versión de pyarrow es distinta de la de la raíz
+# porque Streamlit todavía no admite la 27.
+streamlit==1.69.0
+pandas==3.1.2
+pyarrow==26.0.1

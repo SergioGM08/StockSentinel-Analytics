@@ -32,8 +32,8 @@ SIMULADO = (
     "coste de compra (50 % del precio) son supuestos."
 )
 VARIACION = (
-    "El pedido de un producto suelto varía si se repite el entrenamiento del modelo: en un ejemplo "
-    "comprobado, entre 70 y 128 unidades. Los totales son estables."
+    "La cantidad de cada producto es orientativa: si se repite el cálculo, puede cambiar bastante. "
+    "Los totales son estables."
 )
 MEDIANA = (
     "La previsión es la cifra central: la mitad de las veces se vende más. En conjunto se queda "
@@ -262,6 +262,7 @@ class Tienda:
             "coste_unitario": round(float(f.coste_unitario), 2),
             "coste": round(float(f.coste), 2),
             "aviso": f.aviso,
+            "desvio_por_cada_100": round(float(f.error)),
             "fiabilidad": f.fiabilidad,
             "motivo": motivo,
         }

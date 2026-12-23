@@ -340,17 +340,21 @@ def bloque_sobra(semana):
             "s_stock": libras(d["valor_stock"]),
         }
     )
+    # En este orden se lee la resta: tienes − queremos tener = sobran.
+    columnas = {
+        "nombre": ("producto", None),
+        "stock": ("hay", "hay_ayuda"),
+        "objetivo_modelo": ("c_nivel", None),
+        "exceso": ("s_sobran", "s_sobran_ayuda"),
+        "valor_exceso": ("s_valor", "coste_ayuda"),
+        "prevision_2_semanas": ("s_previsto", None),
+    }
+    if movil:  # solo caben dos cifras: lo que sobra y lo que hay
+        columnas = {c: columnas[c] for c in ("nombre", "exceso", *columnas)}
     if r["tabla"]:
         tabla_productos(
             r["tabla"],
-            {
-                "nombre": ("producto", None),
-                "exceso": ("s_sobran", "s_sobran_ayuda"),
-                "stock": ("hay", "hay_ayuda"),
-                "prevision_2_semanas": ("s_previsto", None),
-                "objetivo_modelo": ("c_nivel", None),
-                "valor_exceso": ("s_valor", "coste_ayuda"),
-            },
+            columnas,
             f"sobra-{semana:%Y%m%d}",
         )
     else:
